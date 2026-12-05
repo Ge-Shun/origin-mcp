@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="通过 Origin MCP 让 AI 助手在 Windows 上操作 Origin 和 OriginPro，自动导入数据、拟合、绘图并导出结果。">
+  <meta name="theme-color" content="#152621">
+  <title>Origin MCP · 用自然语言操作 Origin</title>
+  <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAkklEQVR4nO3ZwQmAMBBE0RRjJ7Zho4JV2YAWoMjiBGY3+YG5/3fNthZ4x7lfjkXa0kXLGHeoBHHHSQh3lIxwB0kAd4yMcIfMDXBHyAh3QGnAsq2PAQAAAACAcBwAAAAATAroFQcAAAAAAAAA+APINADu1QdU/qEe4z4wBKAiYqwrZTXEa3wVxGd8Zkg4PBMm0nYDV0BrAuspYtQAAAAASUVORK5CYII=">
+  <style>
+:root {
+  color-scheme: light;
+  --ink: #172923;
+  --muted: #435951;
+  --dark: #14251f;
+  --deep: #10211b;
+  --mint: #bcf2b9;
+  --paper: #f7faf6;
+  --border: #d7e3da;
+  --green: #236449;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.65; }
+a { color: inherit; }
+button { font: inherit; cursor: pointer; }
+h1, h2, h3, p, ul, ol, pre { margin: 0; }
+h1, h2, h3 { line-height: 1.22; }
+:focus-visible { outline: 3px solid #388a67; outline-offset: 4px; }
+.skip { position: fixed; top: .75rem; left: .75rem; z-index: 3; transform: translateY(-160%); background: white; padding: .5rem 1rem; }
+.skip:focus { transform: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wrap { width: min(1200px, calc(100% - 96px)); margin-inline: auto; }
+.site-header { color: #e9f5eb; background: var(--deep); border-bottom: 1px solid #30463c; }
+.header-inner { min-height: 73px; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+.brand { display: inline-flex; gap: .65rem; align-items: center; text-decoration: none; font-size: 1.25rem; font-weight: 720; letter-spacing: -.025em; white-space: nowrap; }
+.brand-mcp { font-weight: 550; color: var(--mint); }
+.brand-mark { width: 32px; height: 32px; border-radius: 8px; background: var(--mint); display: inline-flex; gap: 2px; align-items: end; justify-content: center; padding-bottom: 8px; }
+.brand-mark i, .plot-icon i { width: 3px; border-radius: 1px; background: #245c43; height: 7px; }
+.brand-mark i:nth-child(2), .plot-icon i:nth-child(2) { height: 11px; }
+.brand-mark i:nth-child(3), .plot-icon i:nth-child(3) { height: 16px; }
+.site-header nav, .site-footer nav { display: flex; gap: clamp(1rem, 3vw, 2.6rem); font-size: .9rem; }
+.site-header nav a, .site-footer nav a { text-decoration: none; }
+.site-header nav a:hover, .site-footer nav a:hover { color: var(--mint); text-decoration: underline; text-underline-offset: .3em; }
+.header-project { padding: .36rem .9rem; border: 1px solid #688076; border-radius: 7px; font-size: .9rem; text-decoration: none; }
+.header-project:hover, .button-outline:hover { background: #294438; }
+.hero {
+  color: #f0f8f1;
+  background: radial-gradient(ellipse at 82% 15%, #28473b 0%, transparent 58%), var(--dark);
+  position: relative;
+  isolation: isolate;
+}
+.hero::before { content: ""; z-index: -1; position: absolute; inset: 0; background-image: linear-gradient(#bff2c50a 1px, transparent 1px), linear-gradient(90deg, #bff2c50a 1px, transparent 1px); background-size: 32px 32px; mask-image: linear-gradient(90deg, transparent 28%, #000); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; padding-block: clamp(4rem, 7.7vw, 7rem); }
+.eyebrow { color: var(--green); font-size: .875rem; font-weight: 700; letter-spacing: .13em; }
+.hero-label { color: var(--mint); margin-bottom: 1.4rem; display: flex; align-items: center; gap: .65rem; }
+.hero-label span { display: inline-block; width: 18px; height: 1px; background: currentColor; }
+h1 { font-size: clamp(2.85rem, 5vw, 5rem); font-weight: 730; letter-spacing: -.055em; line-height: 1.06; }
+h1 em { font-style: normal; color: var(--mint); }
+.hero-intro { margin-top: 1.5rem; max-width: 24rem; color: #c8dacf; font-size: clamp(1rem, 1.4vw, 1.15rem); line-height: 1.8; }
+.hero-actions { display: flex; gap: .75rem; margin-top: 1.8rem; flex-wrap: wrap; }
+.button { display: inline-block; text-decoration: none; border: 1px solid transparent; padding: .65rem 1.2rem; border-radius: 8px; font-weight: 680; }
+.button-mint { color: #14291e; background: var(--mint); }
+.button-mint:hover { background: #d2ffce; }
+.button-outline { border-color: #70877a; }
+.requirements { list-style: none; display: flex; flex-wrap: wrap; padding: 0; gap: .4rem 1rem; margin-top: 1.7rem; font: .85rem/1.6 var(--mono); color: #bbd0c4; }
+.requirements li + li::before { content: "·"; padding-right: 1rem; color: var(--mint); }
+.demo { min-width: 0; color: var(--ink); background: #e9f1e9; border: 1px solid #718a7a; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 60px #06120d70; }
+.demo-chrome { min-height: 49px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .75rem; padding: .55rem 1rem; color: #e0eee4; background: #233a30; font: .83rem/1.45 var(--mono); }
+.window-dots { display: inline-flex; gap: 5px; }
+.window-dots i { width: 7px; height: 7px; border: 1px solid #a8c6b5; border-radius: 50%; }
+.window-dots i:first-child { background: var(--mint); border-color: var(--mint); }
+.chrome-divider { color: #a7c7b5; margin-inline: .2rem; }
+.example-label { border: 1px solid #678173; padding: .12rem .45rem; border-radius: 4px; white-space: nowrap; }
+.demo-body { padding: clamp(.8rem, 2vw, 1.25rem); }
+.demo-tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .85rem; }
+.demo-tab { border: 1px solid transparent; color: #435a50; background: transparent; padding: .27rem .66rem; border-radius: 6px; font-size: .875rem; }
+.demo-tab:hover { background: #dce8df; }
+.demo-tab[aria-pressed="true"] { color: #1c4d39; background: #d4e9da; border-color: #b6d6c3; font-weight: 700; }
+.chart-frame { background: #fcfefa; border: 1px solid #d5e0d7; border-radius: 9px; padding: 1rem clamp(.35rem, 2vw, 1rem) .65rem; }
+.chart-head { display: flex; justify-content: space-between; gap: .45rem; align-items: baseline; padding-inline: .3rem; }
+.chart-head h2 { font-size: 1rem; white-space: nowrap; }
+.chart-head span { font-size: .76rem; color: #50665a; text-align: right; }
+#chart { display: block; width: 100%; height: clamp(180px, 20vw, 267px); margin-block: .35rem; }
+.chart-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 1.2rem; min-height: 1.3rem; color: #3b5748; font-size: .78rem; }
+.chart-legend span { display: inline-flex; align-items: center; gap: .35rem; }
+.chart-legend i { width: 13px; height: 3px; border-radius: 2px; background: #24744d; }
+.chart-legend .legend-dot { width: 7px; height: 7px; border-radius: 50%; background: #71998a; }
+.chart-legend .legend-alt { background: #637ea8; }
+.chart-legend .legend-box { width: 9px; height: 9px; }
+.prompt { display: flex; align-items: center; gap: .6rem; padding-top: .75rem; color: #345747; }
+.prompt p { font-size: .875rem; flex: 1; }
+.prompt-symbol { color: #327752; font: 1.5rem/1 var(--mono); }
+.copy { white-space: nowrap; color: #28523f; border: 1px solid #b2cabb; background: #eff7ee; border-radius: 6px; padding: .27rem .55rem; font-size: .875rem; }
+.copy:hover { background: #d7ebd8; }
+.section { padding-block: clamp(3.7rem, 7vw, 6.25rem); }
+.section-head .eyebrow { margin-bottom: .65rem; }
+.section-head h2 { margin-bottom: .8rem; font-size: clamp(2rem, 3.45vw, 3.2rem); letter-spacing: -.045em; }
+.section-head > p:not(.eyebrow) { color: var(--muted); max-width: 34rem; }
+.flow { list-style: none; padding: 0; margin-top: 2rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; border: 1px solid var(--border); background: var(--border); border-radius: 12px; overflow: hidden; }
+.flow li { display: flex; gap: .9rem; align-items: flex-start; background: #fff; padding: clamp(1rem, 2.5vw, 1.8rem); }
+h3 { font-size: 1.1rem; margin-bottom: .5rem; }
+.flow p, .feature-list p, .install-steps p, .faq p { color: var(--muted); }
+.flow-icon { display: inline-flex; align-items: center; justify-content: center; gap: 3px; flex: none; width: 40px; height: 40px; border-radius: 8px; background: #e2efe3; color: #205c44; font: 700 1.15rem var(--mono); }
+.plot-icon { align-items: flex-end; padding-bottom: 11px; }
+.features { background: #e9f1ea; border-block: 1px solid var(--border); }
+.feature-layout, .install-layout, .faq-layout { display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); gap: clamp(2rem, 7vw, 6.5rem); }
+.text-link { display: inline-block; margin-top: 1rem; color: var(--green); text-decoration-thickness: 1px; text-underline-offset: .22em; font-weight: 680; }
+.text-link:hover, .faq p a:hover, .install-steps p a:hover { color: #163f2e; text-decoration-thickness: 2px; }
+.feature-list { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+.feature-list article { background: #f8fcf8; padding: 1.2rem; border: 1px solid #d3e2d6; border-radius: 9px; }
+.feature-icon { display: block; color: var(--green); font: 1.5rem/1 var(--mono); margin-bottom: .8rem; }
+.install-steps { padding-left: 1.68rem; }
+.install-steps li { padding-left: .3rem; }
+.install-steps li::marker { color: var(--green); font-weight: 750; font-family: var(--mono); }
+.install-steps li + li { margin-top: 1.35rem; border-top: 1px solid var(--border); padding-top: 1.25rem; }
+.install-steps p { margin-block: .6rem; }
+.install-steps p a, .faq p a { color: var(--green); }
+.small-link { font-size: .9rem; margin-top: .6rem; }
+.codebox { position: relative; background: #1a2c25; color: #e8f7e9; border-radius: 8px; padding: .72rem 4.7rem .72rem .85rem; margin-top: .55rem; }
+pre { overflow: auto; }
+code { font: .9em/1.65 var(--mono); overflow-wrap: anywhere; }
+.codebox pre { font-size: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.codebox .copy { position: absolute; right: .6rem; top: .49rem; background: #30483c; border-color: #6b8c7a; color: #e9f7ea; }
+.codebox .copy:hover { background: #436553; }
+.faq { background: #eff5ef; border-top: 1px solid var(--border); }
+.faq-list { border-top: 1px solid #c8d9cb; }
+.faq details { border-bottom: 1px solid #c8d9cb; }
+.faq summary { list-style: none; font-weight: 700; padding-block: .9rem; display: flex; align-items: center; justify-content: space-between; gap: .7rem; cursor: pointer; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--green); font: 1.3rem/1 var(--mono); }
+.faq details[open] summary::after { content: "−"; }
+.faq details p { padding-bottom: .95rem; }
+.site-footer { background: var(--deep); color: #cee0d4; }
+.footer-inner { min-height: 95px; display: flex; align-items: center; gap: 1rem 2rem; }
+.footer-inner p { flex: 1; font-size: .875rem; }
+@media (max-width: 950px) {
+  .wrap { width: min(100% - 56px, 1200px); }
+  .hero-grid { gap: 1.9rem; }
+  .feature-layout, .install-layout, .faq-layout { gap: 2.3rem; }
+}
+@media (max-width: 730px) {
+  .wrap { width: calc(100% - 40px); }
+  .header-inner { min-height: 62px; gap: .8rem; }
+  .site-header nav { gap: .9rem; }
+  .site-header nav a:first-child, .site-header nav a:nth-child(2) { display: none; }
+  .hero-grid, .feature-layout, .install-layout, .faq-layout { grid-template-columns: 1fr; }
+  .hero-grid { padding-block: 3.65rem; gap: 2.2rem; }
+  .hero-intro { max-width: 35rem; }
+  .flow { grid-template-columns: 1fr; }
+  .desktop-break { display: none; }
+  .footer-inner { flex-wrap: wrap; padding-block: 1.25rem; }
+  .footer-inner nav { width: 100%; }
+}
+@media (max-width: 380px) {
+  .wrap { width: calc(100% - 28px); }
+  .header-project { padding-inline: .55rem; }
+  .demo-chrome { padding-inline: .65rem; gap: .5rem; }
+  .demo-tab { padding-inline: .45rem; }
+  .prompt { gap: .35rem; }
+  .demo-copy { white-space: normal; max-width: 4rem; }
+  .feature-list { grid-template-columns: 1fr; }
+  .requirements li + li::before { padding-right: .55rem; }
+  .requirements { gap: .35rem .55rem; }
+}
+</style>
+  
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#" aria-label="Origin MCP 首页"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Origin<span class="brand-mcp"> MCP</span></span></a>
+      <nav aria-label="主导航"><a href="#workflow">工作原理</a><a href="#features">项目功能</a><a href="#install">快速上手</a></nav>
+      <a class="header-project" href="https://github.com/Ge-Shun/origin-mcp">GitHub</a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow hero-label"><span></span> 开源 · 本地 MCP 服务</p>
+          <h1>用自然语言<br>操作 <em>Origin</em></h1>
+          <p class="hero-intro">把导入数据、曲线拟合、科研绘图和图表导出交给 AI 助手，在 Windows 上直接调用你熟悉的 Origin 和 OriginPro。</p>
+          <div class="hero-actions"><a class="button button-mint" href="#install">快速上手</a><a class="button button-outline" href="https://github.com/Ge-Shun/origin-mcp">查看源码</a></div>
+          <ul class="requirements" aria-label="运行条件"><li>Windows</li><li>Origin / OriginPro</li><li>Python 3.10+</li></ul>
+        </div>
+        <div class="demo">
+          <div class="demo-chrome"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Origin MCP <span class="chrome-divider">/</span> 绘图示例</span><span class="example-label">模拟数据</span></div>
+          <div class="demo-body">
+            <div class="demo-tabs" role="group" aria-label="选择绘图示例">
+              <button type="button" class="demo-tab" data-example="fit" aria-pressed="true">曲线拟合</button>
+              <button type="button" class="demo-tab" data-example="line" aria-pressed="false">时间序列</button>
+              <button type="button" class="demo-tab" data-example="bar" aria-pressed="false">分组柱形图</button>
+            </div>
+            <div class="chart-frame">
+              <div class="chart-head"><h2 id="chart-title">指数衰减拟合</h2><span id="chart-type">非线性拟合</span></div>
+              <canvas id="chart" role="img" aria-label="示意图，散点随时间衰减，拟合曲线穿过散点。">指数衰减拟合示意图</canvas>
+              <div id="chart-legend" class="chart-legend"><span><i class="legend-dot"></i>观测值</span><span><i class="legend-line"></i>拟合曲线</span></div>
+            </div>
+            <div class="prompt"><span class="prompt-symbol" aria-hidden="true">›</span><p id="demo-prompt" aria-live="polite">对时间和响应数据做指数衰减拟合，并导出图表。</p><button class="copy demo-copy" data-copy="demo-prompt" type="button">复制提示词</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="workflow" class="workflow section">
+      <div class="wrap">
+        <div class="section-head"><p class="eyebrow">工作原理</p><h2>从一句指令到一张图</h2><p>AI 助手发起工具调用，Origin 在你的 Windows 电脑上完成分析和绘图。</p></div>
+        <ol class="flow">
+          <li><span class="flow-icon" aria-hidden="true">›_</span><div><h3>描述任务</h3><p>告诉已配置 MCP 的客户端要处理的数据、分析方法和输出格式。</p></div></li>
+          <li><span class="flow-icon" aria-hidden="true">↔</span><div><h3>调用本地桥接</h3><p>Origin MCP 通过经过身份验证的本地桥接，把工具调用交给 Origin。</p></div></li>
+          <li><span class="flow-icon plot-icon" aria-hidden="true"><i></i><i></i><i></i></span><div><h3>检查并导出</h3><p>在 Origin 中查看图表和分析结果，再按需保存项目或导出图像。</p></div></li>
+        </ol>
+      </div>
+    </section>
+    <section id="features" class="features section">
+      <div class="wrap feature-layout">
+        <div class="section-head"><p class="eyebrow">项目功能</p><h2>把常用的 Origin<br class="desktop-break"> 操作串起来</h2><p>从整理原始数据，到复用图表模板和输出结果。</p><a class="text-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/tools.md">查看工具与兼容性</a></div>
+        <div class="feature-list">
+          <article><span class="feature-icon" aria-hidden="true">▤</span><div><h3>数据整理</h3><p>导入、变换和导出工作表、矩阵及图像数据。</p></div></article>
+          <article><span class="feature-icon" aria-hidden="true">∿</span><div><h3>拟合与分析</h3><p>使用曲线拟合、统计、信号处理和 Peak Analyzer，串联批量分析任务。</p></div></article>
+          <article><span class="feature-icon" aria-hidden="true">▥</span><div><h3>科研绘图</h3><p>创建二维、三维和等高线图，复用图表模板、配色和多面板布局。</p></div></article>
+          <article><span class="feature-icon" aria-hidden="true">□</span><div><h3>项目与导出</h3><p>管理 Origin 项目、文件夹和 Notes，按需要保存项目或导出图表。</p></div></article>
+        </div>
+      </div>
+    </section>
+    <section id="install" class="install section">
+      <div class="wrap install-layout">
+        <div class="section-head"><p class="eyebrow">快速上手</p><h2>连接你的 Origin</h2><p>在 Windows 上准备已授权的 Origin 或 OriginPro，以及 Python 3.10+。项目目前以 Origin 2026 / 2026b 为主要目标版本。</p><a class="text-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/README.zh.md">阅读完整中文文档</a></div>
+        <ol class="install-steps">
+          <li><h3>安装 MCP 服务器</h3><div class="codebox"><pre><code id="cmd-install">pip install origin-mcp</code></pre><button class="copy" type="button" data-copy="cmd-install">复制</button></div></li>
+          <li><h3>配置你的 MCP 客户端</h3><p>以下是使用 <code>mcpServers</code> 的客户端配置示例。若 <code>python</code> 指向其他环境，请改用安装了 <code>origin-mcp</code> 的 <code>python.exe</code> 绝对路径。</p><div class="codebox"><pre><code id="cmd-client">{
+  "mcpServers": {
+    "origin": {
+      "command": "python",
+      "args": ["-m", "origin_mcp"]
+    }
+  }
+}</code></pre><button class="copy" type="button" data-copy="cmd-client">复制</button></div><a class="text-link small-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/mcp-config.md">查看各客户端的配置方法</a></li>
+          <li><h3>安装并启动 Origin 桥接</h3><div class="codebox"><pre><code id="cmd-bridge">origin-mcp install-origin-app --force</code></pre><button class="copy" type="button" data-copy="cmd-bridge">复制</button></div><p>按<a href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/origin-ui-buttons.md">注册指南</a>添加 Start / Stop 应用。每次打开 Origin 后，点击 <strong>Origin MCP Bridge Start</strong> 启动桥接。</p></li>
+          <li><h3>验证连接</h3><div class="codebox"><pre><code id="cmd-check">origin-mcp status
+origin-mcp doctor --ping-origin</code></pre><button class="copy" type="button" data-copy="cmd-check">复制</button></div></li>
+        </ol>
+      </div>
+    </section>
+    <section id="faq" class="faq section">
+      <div class="wrap faq-layout">
+        <div class="section-head"><p class="eyebrow">常见问题</p><h2>安装前了解</h2></div>
+        <div class="faq-list">
+          <details><summary>macOS 或 Linux 可以运行 Origin MCP 吗？</summary><p>目前的运行目标是安装了 Origin 或 OriginPro 的 Windows 环境。该项目依赖本机 Origin 会话来执行绘图和分析。</p></details>
+          <details><summary>本地桥接如何连接？</summary><p>桥接只在 <code>127.0.0.1</code> 上监听，默认使用会话令牌验证请求。可以通过 <code>ORIGIN_MCP_ALLOWED_ROOTS</code> 限定工具可访问的文件目录。</p></details>
+          <details><summary>桥接连接不上时怎么检查？</summary><p>先确认 Origin 已启动并点击了 <strong>Origin MCP Bridge Start</strong>，再运行 <code>origin-mcp doctor --ping-origin</code>。更多步骤见<a href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/origin-bridge.md">桥接排查指南</a>。</p></details>
+          <details><summary>如何反馈问题或参与项目？</summary><p>项目目前处于测试阶段。欢迎在 <a href="https://github.com/Ge-Shun/origin-mcp/issues">GitHub Issues</a> 分享实际使用体验或提交可复现的问题。</p></details>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner"><a class="brand" href="#"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Origin<span class="brand-mcp"> MCP</span></span></a><p>由 Ge-Shun 维护 · MIT 许可</p><nav aria-label="项目资源"><a href="https://github.com/Ge-Shun/origin-mcp">GitHub</a><a href="https://github.com/Ge-Shun/origin-mcp/blob/main/README.zh.md">文档</a><a href="https://github.com/Ge-Shun/origin-mcp/issues">反馈</a></nav></div>
+  </footer>
+  <p id="copy-status" class="sr-only" role="status"></p>
+<script>
+const examples = {
+  fit: {
+    title: "指数衰减拟合",
+    type: "非线性拟合",
+    prompt: "对时间和响应数据做指数衰减拟合，并导出图表。",
+    description: "模拟响应随时间衰减，散点分布在指数拟合曲线周围。",
+    legend: [["观测值", "legend-dot"], ["拟合曲线", "legend-line"]],
+    xAxis: "时间 (s)",
+    yAxis: "响应 (a.u.)",
+    xTicks: [0, 2, 4, 6, 8, 10],
+    yTicks: [0, 20, 40, 60, 80, 100],
+    points: [[0, 97], [.6, 76], [1.2, 66], [2, 53], [2.8, 42], [3.6, 33], [4.5, 29], [5.4, 22], [6.3, 21], [7.2, 18], [8, 13], [9, 15], [10, 11]],
+    lines: [Array.from({ length: 81 }, (_, index) => {
+      const time = index / 8;
+      return [time, 86 * Math.exp(-.32 * time) + 10];
+    })]
+  },
+  line: {
+    title: "两组样本的时间序列",
+    type: "XY 折线图",
+    prompt: "以时间为 X 轴、两组样本的响应为 Y 轴，绘制折线图并标注图例。",
+    description: "两组模拟样本的响应随时间上升，A 组末端响应高于 B 组。",
+    legend: [["样本 A", "legend-line"], ["样本 B", "legend-line legend-alt"]],
+    xAxis: "时间 (min)",
+    yAxis: "响应 (a.u.)",
+    xTicks: [0, 5, 10, 15, 20, 25],
+    yTicks: [0, 20, 40, 60, 80],
+    lines: [
+      [[0, 12], [5, 29], [10, 39], [15, 57], [20, 62], [25, 74]],
+      [[0, 10], [5, 17], [10, 28], [15, 32], [20, 44], [25, 50]]
+    ]
+  },
+  bar: {
+    title: "各条件下的样本响应",
+    type: "分组柱形图",
+    prompt: "按实验条件绘制分组柱形图，对比样本 A 与样本 B 的平均响应。",
+    description: "三个模拟条件下的响应对比。A 组在条件一和条件三较高，B 组在条件二较高。",
+    legend: [["样本 A", "legend-box"], ["样本 B", "legend-box legend-alt"]],
+    xAxis: "实验条件",
+    yAxis: "平均响应 (a.u.)",
+    xTicks: ["条件一", "条件二", "条件三"],
+    yTicks: [0, 20, 40, 60, 80],
+    bars: [[36, 27], [51, 58], [71, 44]]
+  }
+};
+
+const chart = document.getElementById("chart");
+const chartContext = chart.getContext("2d");
+const lineColors = ["#24744d", "#637ea8"];
+const chartFont = 'system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
+let currentExample = examples.fit;
+
+function drawChart() {
+  const { width, height } = chart.getBoundingClientRect();
+  if (!width || !height || !chartContext) return;
+
+  const example = currentExample;
+  const scale = window.devicePixelRatio || 1;
+  chart.width = Math.round(width * scale);
+  chart.height = Math.round(height * scale);
+
+  const ctx = chartContext;
+  ctx.scale(scale, scale);
+  const xStart = 53;
+  const xEnd = width - 18;
+  const yStart = 13;
+  const yEnd = height - 38;
+  const xMax = example.bars ? example.xTicks.length : example.xTicks.at(-1);
+  const yMax = example.yTicks.at(-1);
+  const x = value => xStart + (xEnd - xStart) * value / xMax;
+  const y = value => yEnd - (yEnd - yStart) * value / yMax;
+
+  ctx.font = "11px " + chartFont;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#4c6357";
+  ctx.strokeStyle = "#dce7dc";
+
+  for (const tick of example.yTicks) {
+    ctx.beginPath();
+    ctx.moveTo(xStart, y(tick));
+    ctx.lineTo(xEnd, y(tick));
+    ctx.stroke();
+    ctx.fillText(tick, xStart - 9, y(tick));
+  }
+
+  ctx.strokeStyle = "#829889";
+  ctx.beginPath();
+  ctx.moveTo(xStart, yStart);
+  ctx.lineTo(xStart, yEnd);
+  ctx.lineTo(xEnd, yEnd);
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  example.xTicks.forEach((tick, index) => {
+    ctx.fillText(tick, x(example.bars ? index + .5 : tick), yEnd + 13);
+  });
+
+  ctx.fillText(example.xAxis, (xStart + xEnd) / 2, height - 8);
+  ctx.save();
+  ctx.translate(10, (yStart + yEnd) / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText(example.yAxis, 0, 0);
+  ctx.restore();
+
+  if (example.bars) {
+    const barWidth = Math.min(34, (xEnd - xStart) / 9);
+    example.bars.forEach((group, index) => {
+      group.forEach((value, series) => {
+        ctx.fillStyle = lineColors[series];
+        const offset = series === 0 ? -barWidth - 2 : 2;
+        ctx.fillRect(x(index + .5) + offset, y(value), barWidth, yEnd - y(value));
+      });
+    });
+    return;
+  }
+
+  example.lines.forEach((points, series) => {
+    ctx.strokeStyle = lineColors[series];
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash(series === 0 ? [] : [5, 3]);
+    ctx.beginPath();
+    points.forEach(([time, value], index) => {
+      if (index === 0) ctx.moveTo(x(time), y(value));
+      else ctx.lineTo(x(time), y(value));
+    });
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  for (const [time, value] of example.points ?? []) {
+    ctx.fillStyle = "#71998a";
+    ctx.strokeStyle = "#fcfefa";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(x(time), y(value), 4, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+const exampleButtons = document.querySelectorAll("[data-example]");
+for (const button of exampleButtons) {
+  button.addEventListener("click", () => {
+    currentExample = examples[button.dataset.example];
+    const { title, type, prompt, description, legend } = currentExample;
+    for (const otherButton of exampleButtons) {
+      otherButton.setAttribute("aria-pressed", String(otherButton === button));
+    }
+    document.getElementById("chart-title").textContent = title;
+    document.getElementById("chart-type").textContent = type;
+    document.getElementById("demo-prompt").textContent = prompt;
+    chart.setAttribute("aria-label", description);
+    const legendItems = legend.map(([label, className]) => {
+      const item = document.createElement("span");
+      const marker = document.createElement("i");
+      marker.className = className;
+      item.append(marker, label);
+      return item;
+    });
+    document.getElementById("chart-legend").replaceChildren(...legendItems);
+    drawChart();
+  });
+}
+
+drawChart();
+if ("ResizeObserver" in window) {
+  const chartObserver = new ResizeObserver(drawChart);
+  chartObserver.observe(chart);
+} else {
+  window.addEventListener("resize", drawChart);
+}
+
+const copyStatus = document.getElementById("copy-status");
+const resetCopyLabels = new WeakMap();
+for (const button of document.querySelectorAll("[data-copy]")) {
+  const originalLabel = button.textContent;
+  button.addEventListener("click", async () => {
+    const source = document.getElementById(button.dataset.copy);
+    clearTimeout(resetCopyLabels.get(button));
+    try {
+      await navigator.clipboard.writeText(source.textContent);
+      button.textContent = "已复制";
+      copyStatus.textContent = "已复制到剪贴板";
+    } catch {
+      const selection = window.getSelection();
+      if (selection) {
+        const range = document.createRange();
+        range.selectNodeContents(source);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      button.textContent = "请手动复制";
+      copyStatus.textContent = "无法访问剪贴板，请手动复制所选文字";
+    }
+    resetCopyLabels.set(button, setTimeout(() => {
+      button.textContent = originalLabel;
+      copyStatus.textContent = "";
+    }, 1900));
+  });
+}
+</script>
+</body>
+</html>
