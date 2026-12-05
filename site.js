@@ -97,7 +97,11 @@ const copyMessages = isEnglish
 
 const chart = document.getElementById("chart");
 const chartContext = chart.getContext("2d");
-const lineColors = ["#24744d", "#637ea8"];
+const chartStyle = getComputedStyle(chart);
+const lineColors = ["--chart-primary", "--chart-secondary"].map(property =>
+  chartStyle.getPropertyValue(property).trim()
+);
+const pointColor = chartStyle.getPropertyValue("--chart-point").trim();
 const chartFont = 'system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
 let currentExample = localizedExamples.fit;
 
@@ -124,8 +128,8 @@ function drawChart() {
   ctx.font = "11px " + chartFont;
   ctx.textBaseline = "middle";
   ctx.textAlign = "right";
-  ctx.fillStyle = "#4c6357";
-  ctx.strokeStyle = "#dce7dc";
+  ctx.fillStyle = "#515e72";
+  ctx.strokeStyle = "#e8ecf3";
 
   for (const tick of example.yTicks) {
     ctx.beginPath();
@@ -135,7 +139,7 @@ function drawChart() {
     ctx.fillText(tick, xStart - 9, y(tick));
   }
 
-  ctx.strokeStyle = "#829889";
+  ctx.strokeStyle = "#9ca9bb";
   ctx.beginPath();
   ctx.moveTo(xStart, yStart);
   ctx.lineTo(xStart, yEnd);
@@ -168,7 +172,8 @@ function drawChart() {
 
   example.lines.forEach((points, series) => {
     ctx.strokeStyle = lineColors[series];
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.7;
+    ctx.lineJoin = "round";
     ctx.setLineDash(series === 0 ? [] : [5, 3]);
     ctx.beginPath();
     points.forEach(([time, value], index) => {
@@ -176,12 +181,22 @@ function drawChart() {
       else ctx.lineTo(x(time), y(value));
     });
     ctx.stroke();
+    if (example.points) {
+      ctx.lineTo(xEnd, yEnd);
+      ctx.lineTo(xStart, yEnd);
+      ctx.closePath();
+      const shade = ctx.createLinearGradient(0, yStart, 0, yEnd);
+      shade.addColorStop(0, "#2876e02b");
+      shade.addColorStop(1, "#2876e005");
+      ctx.fillStyle = shade;
+      ctx.fill();
+    }
   });
   ctx.setLineDash([]);
 
   for (const [time, value] of example.points ?? []) {
-    ctx.fillStyle = "#71998a";
-    ctx.strokeStyle = "#fcfefa";
+    ctx.fillStyle = pointColor;
+    ctx.strokeStyle = "#fff";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(x(time), y(value), 4, 0, 2 * Math.PI);
