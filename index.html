@@ -3,23 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="通过 Origin MCP 让 AI 助手在 Windows 上操作 Origin 和 OriginPro，自动导入数据、拟合、绘图并导出结果。">
+  <meta name="description" content="用 Origin MCP 在本机的 Origin 或 OriginPro 里导入数据、拟合曲线和绘图。查看绘图示例和 Windows 安装步骤。">
   <meta name="theme-color" content="#ffffff">
-  <title>Origin MCP · 用自然语言操作 Origin</title>
+  <title>Origin MCP · 告诉 Origin 你想画什么</title>
   <link rel="canonical" href="https://ge-shun.github.io/origin-mcp/">
   <link rel="alternate" hreflang="zh-CN" href="https://ge-shun.github.io/origin-mcp/">
   <link rel="alternate" hreflang="en" href="https://ge-shun.github.io/origin-mcp/en/">
   <link rel="alternate" hreflang="x-default" href="https://ge-shun.github.io/origin-mcp/">
   <link rel="icon" href="icon.png">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script src="site.js?v=2" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="site.js?v=3" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="#" aria-label="Origin MCP 首页"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Origin MCP</span></a>
-      <nav aria-label="主导航"><a href="#workflow">工作原理</a><a href="#features">项目功能</a><a href="#install">快速上手</a></nav>
+      <nav aria-label="主导航"><a href="#workflow">怎么用</a><a href="#features">能做什么</a><a href="#install">安装</a></nav>
       <div class="header-actions">
         <a class="language-switch" href="en/" lang="en" hreflang="en">English</a>
         <a class="header-project" href="https://github.com/Ge-Shun/origin-mcp">GitHub</a>
@@ -30,78 +30,78 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow hero-label">开源 · 本地 MCP 服务</p>
-          <h1>用自然语言<br> 操作 <em>Origin</em></h1>
-          <p class="hero-intro">把导入数据、曲线拟合、科研绘图和图表导出交给 AI 助手，在 Windows 上直接调用你熟悉的 Origin 和 OriginPro。</p>
-          <div class="hero-actions"><a class="button button-primary" href="#install">快速上手</a><a class="button button-outline" href="https://github.com/Ge-Shun/origin-mcp">查看源码</a></div>
+          <p class="hero-label">Origin MCP</p>
+          <h1>告诉 <em>Origin</em><br> 你想画什么</h1>
+          <p class="hero-intro">告诉 AI 助手用哪份数据、怎么拟合、要导出什么。图画好后，可以直接在你电脑上的 Origin 里接着改。</p>
+          <div class="hero-actions"><a class="button button-primary" href="#install">安装</a><a class="button button-outline" href="https://github.com/Ge-Shun/origin-mcp">查看源码</a></div>
           <ul class="requirements" aria-label="运行条件"><li>Windows</li><li>Origin / OriginPro</li><li>Python 3.10+</li></ul>
         </div>
         <div class="demo">
-          <div class="demo-chrome"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Origin MCP <span class="chrome-divider">/</span> 绘图示例</span><span class="example-label">模拟数据</span></div>
+          <div class="demo-chrome"><span>绘图示例</span><span class="example-label">模拟数据</span></div>
           <div class="demo-body">
-            <div class="demo-tabs" role="group" aria-label="选择绘图示例">
+            <div class="demo-tabs" data-active="fit" role="group" aria-label="选择绘图示例">
               <button type="button" class="demo-tab" data-example="fit" aria-pressed="true">曲线拟合</button>
               <button type="button" class="demo-tab" data-example="line" aria-pressed="false">时间序列</button>
-              <button type="button" class="demo-tab" data-example="bar" aria-pressed="false">分组柱形图</button>
+              <button type="button" class="demo-tab" data-example="bar" aria-pressed="false">柱形图</button>
             </div>
             <div class="chart-frame">
               <div class="chart-head"><h2 id="chart-title">指数衰减拟合</h2><span id="chart-type">非线性拟合</span></div>
-              <canvas id="chart" role="img" aria-label="示意图，散点随时间衰减，拟合曲线穿过散点。">指数衰减拟合示意图</canvas>
+              <canvas id="chart" role="img" aria-label="模拟响应随时间下降，散点分布在指数拟合曲线两侧。">指数衰减拟合示意图</canvas>
               <div id="chart-legend" class="chart-legend"><span><i class="legend-dot"></i>观测值</span><span><i class="legend-line"></i>拟合曲线</span></div>
             </div>
-            <div class="prompt"><span class="prompt-symbol" aria-hidden="true">›</span><p id="demo-prompt" aria-live="polite">对时间和响应数据做指数衰减拟合，并导出图表。</p><button class="copy demo-copy" data-copy="demo-prompt" type="button">复制提示词</button></div>
+            <div class="prompt"><span class="prompt-symbol" aria-hidden="true">›</span><p id="demo-prompt" aria-live="polite">帮我用指数衰减模型拟合这组数据，画出原始散点和拟合曲线。</p><button class="copy demo-copy" data-copy="demo-prompt" type="button">复制示例</button></div>
           </div>
         </div>
       </div>
     </section>
     <section id="workflow" class="workflow section">
       <div class="wrap">
-        <div class="section-head"><p class="eyebrow">工作原理</p><h2>从一句指令到一张图</h2><p>AI 助手发起工具调用，Origin 在你的 Windows 电脑上完成分析和绘图。</p></div>
+        <div class="section-head"><h2>一张图是怎么画出来的</h2></div>
         <ol class="flow">
-          <li><span class="flow-icon" aria-hidden="true">›_</span><div><h3>描述任务</h3><p>告诉已配置 MCP 的客户端要处理的数据、分析方法和输出格式。</p></div></li>
-          <li><span class="flow-icon" aria-hidden="true">↔</span><div><h3>调用本地桥接</h3><p>Origin MCP 通过经过身份验证的本地桥接，把工具调用交给 Origin。</p></div></li>
-          <li><span class="flow-icon plot-icon" aria-hidden="true"><i></i><i></i><i></i></span><div><h3>检查并导出</h3><p>在 Origin 中查看图表和分析结果，再按需保存项目或导出图像。</p></div></li>
+          <li><h3>告诉助手要画什么</h3><p>比如，用这份 CSV 里的时间和响应画一张散点图，再拟合一条曲线。</p></li>
+          <li><h3>Origin 在本机运行</h3><p>助手把任务交给 Origin MCP，数据在你打开的 Origin 里处理。</p></li>
+          <li><h3>看图，再决定怎么存</h3><p>先看看拟合和坐标轴，再决定要不要改样式、保存项目或导出图。</p></li>
         </ol>
       </div>
     </section>
     <section id="features" class="features section">
       <div class="wrap feature-layout">
-        <div class="section-head"><p class="eyebrow">项目功能</p><h2>把常用的 Origin<br class="desktop-break"> 操作串起来</h2><p>从整理原始数据，到复用图表模板和输出结果。</p><a class="text-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/tools.md">查看工具与兼容性</a></div>
+        <div class="section-head"><h2>Origin MCP 能做什么</h2><a class="text-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/tools.md">查看工具与兼容性</a></div>
         <div class="feature-list">
-          <article><span class="feature-icon" aria-hidden="true">▤</span><div><h3>数据整理</h3><p>导入、变换和导出工作表、矩阵及图像数据。</p></div></article>
-          <article><span class="feature-icon" aria-hidden="true">∿</span><div><h3>拟合与分析</h3><p>使用曲线拟合、统计、信号处理和 Peak Analyzer，串联批量分析任务。</p></div></article>
-          <article><span class="feature-icon" aria-hidden="true">▥</span><div><h3>科研绘图</h3><p>创建二维、三维和等高线图，复用图表模板、配色和多面板布局。</p></div></article>
-          <article><span class="feature-icon" aria-hidden="true">□</span><div><h3>项目与导出</h3><p>管理 Origin 项目、文件夹和 Notes，按需要保存项目或导出图表。</p></div></article>
+          <article><h3>整理数据</h3><p>把数据导入工作表或矩阵，也可以整理和导出图像数据。</p></article>
+          <article><h3>拟合、找峰和统计</h3><p>可以做曲线拟合、信号处理和统计，也可以用 Peak Analyzer 找峰，或对一批数据重复同样的分析。</p></article>
+          <article><h3>画图和排版</h3><p>折线图、三维图和等高线图都能画。几张图要统一样式时，可以复用模板和配色。</p></article>
+          <article><h3>保存项目和图表</h3><p>工作表、图和笔记可以留在同一个 Origin 项目里。需要用图的时候，也可以单独导出。</p></article>
         </div>
       </div>
     </section>
     <section id="install" class="install section">
       <div class="wrap install-layout">
-        <div class="section-head"><p class="eyebrow">快速上手</p><h2>连接你的 Origin</h2><p>在 Windows 上准备已授权的 Origin 或 OriginPro，以及 Python 3.10+。项目目前以 Origin 2026 / 2026b 为主要目标版本。</p><a class="text-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/README.zh.md">阅读完整中文文档</a></div>
+        <div class="section-head"><h2>在 Windows 上安装</h2><p>需要已授权的 Origin 或 OriginPro，以及 Python 3.10 或更新版本。项目目前主要针对 Origin 2026 和 2026b。</p><a class="text-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/README.zh.md">查看完整安装文档</a></div>
         <ol class="install-steps">
-          <li><h3>安装 MCP 服务器</h3><div class="codebox"><pre><code id="cmd-install">pip install origin-mcp</code></pre><button class="copy" type="button" data-copy="cmd-install">复制</button></div></li>
-          <li><h3>配置你的 MCP 客户端</h3><p>以下是使用 <code>mcpServers</code> 的客户端配置示例。若 <code>python</code> 指向其他环境，请改用安装了 <code>origin-mcp</code> 的 <code>python.exe</code> 绝对路径。</p><div class="codebox"><pre><code id="cmd-client">{
+          <li><h3>安装 Origin MCP</h3><div class="codebox"><pre><code id="cmd-install">pip install origin-mcp</code></pre><button class="copy" type="button" data-copy="cmd-install">复制</button></div></li>
+          <li><h3>让助手找到 Origin MCP</h3><p>如果你的客户端用 <code>mcpServers</code> 配置工具，可以直接用下面这段。机器上装了多个 Python 时，把 <code>python</code> 换成安装 Origin MCP 的那个 <code>python.exe</code> 的完整路径。</p><div class="codebox"><pre><code id="cmd-client">{
   "mcpServers": {
     "origin": {
       "command": "python",
       "args": ["-m", "origin_mcp"]
     }
   }
-}</code></pre><button class="copy" type="button" data-copy="cmd-client">复制</button></div><a class="text-link small-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/mcp-config.md">查看各客户端的配置方法</a></li>
-          <li><h3>安装并启动 Origin 桥接</h3><div class="codebox"><pre><code id="cmd-bridge">origin-mcp install-origin-app --force</code></pre><button class="copy" type="button" data-copy="cmd-bridge">复制</button></div><p>按<a href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/origin-ui-buttons.md">注册指南</a>添加 Start / Stop 应用。每次打开 Origin 后，点击 <strong>Origin MCP Bridge Start</strong> 启动桥接。</p></li>
-          <li><h3>验证连接</h3><div class="codebox"><pre><code id="cmd-check">origin-mcp status
+}</code></pre><button class="copy" type="button" data-copy="cmd-client">复制</button></div><a class="text-link small-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/mcp-config.md">按客户端查看配置</a></li>
+          <li><h3>在 Origin 里启动桥接</h3><div class="codebox"><pre><code id="cmd-bridge">origin-mcp install-origin-app --force</code></pre><button class="copy" type="button" data-copy="cmd-bridge">复制</button></div><p>按<a href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/origin-ui-buttons.md">注册指南</a>添加 Start 和 Stop 应用。每次打开 Origin，点一下 <strong>Origin MCP Bridge Start</strong>。</p></li>
+          <li><h3>确认连上了</h3><div class="codebox"><pre><code id="cmd-check">origin-mcp status
 origin-mcp doctor --ping-origin</code></pre><button class="copy" type="button" data-copy="cmd-check">复制</button></div></li>
         </ol>
       </div>
     </section>
     <section id="faq" class="faq section">
       <div class="wrap faq-layout">
-        <div class="section-head"><p class="eyebrow">常见问题</p><h2>安装前了解</h2></div>
+        <div class="section-head"><h2>常见问题</h2></div>
         <div class="faq-list">
-          <details><summary>macOS 或 Linux 可以运行 Origin MCP 吗？</summary><p>目前的运行目标是安装了 Origin 或 OriginPro 的 Windows 环境。该项目依赖本机 Origin 会话来执行绘图和分析。</p></details>
-          <details><summary>本地桥接如何连接？</summary><p>桥接只在 <code>127.0.0.1</code> 上监听，默认使用会话令牌验证请求。可以通过 <code>ORIGIN_MCP_ALLOWED_ROOTS</code> 限定工具可访问的文件目录。</p></details>
-          <details><summary>桥接连接不上时怎么检查？</summary><p>先确认 Origin 已启动并点击了 <strong>Origin MCP Bridge Start</strong>，再运行 <code>origin-mcp doctor --ping-origin</code>。更多步骤见<a href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/origin-bridge.md">桥接排查指南</a>。</p></details>
-          <details><summary>如何反馈问题或参与项目？</summary><p>项目目前处于测试阶段。欢迎在 <a href="https://github.com/Ge-Shun/origin-mcp/issues">GitHub Issues</a> 分享实际使用体验或提交可复现的问题。</p></details>
+          <details><summary>Mac 或 Linux 上能用吗？</summary><p>目前需要在 Windows 下运行，电脑上也要装有 Origin 或 OriginPro。</p></details>
+          <details><summary>桥接在哪里运行？</summary><p>桥接在自己的电脑上运行，只监听 <code>127.0.0.1</code>，默认用会话令牌校验请求。想限定能打开哪些目录，可以设置 <code>ORIGIN_MCP_ALLOWED_ROOTS</code>。</p></details>
+          <details><summary>连不上怎么办？</summary><p>先看看 Origin 是否打开，再点 <strong>Origin MCP Bridge Start</strong>。然后运行 <code>origin-mcp doctor --ping-origin</code>。如果还连不上，查<a href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/origin-bridge.md">桥接排查指南</a>。</p></details>
+          <details><summary>在哪里反馈问题？</summary><p>项目还在测试中。如果遇到问题，可以在 <a href="https://github.com/Ge-Shun/origin-mcp/issues">GitHub Issues</a> 贴上 Origin 版本、操作步骤和出错信息。</p></details>
         </div>
       </div>
     </section>

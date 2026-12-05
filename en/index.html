@@ -3,23 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Let your AI assistant automate Origin and OriginPro on Windows, from data import and curve fitting to scientific plotting and export.">
+  <meta name="description" content="Import data, fit curves, and make plots in Origin or OriginPro with Origin MCP. See example plots and set it up on Windows.">
   <meta name="theme-color" content="#ffffff">
-  <title>Origin MCP · Control Origin with AI</title>
+  <title>Origin MCP · Tell Origin what to plot</title>
   <link rel="canonical" href="https://ge-shun.github.io/origin-mcp/en/">
   <link rel="alternate" hreflang="zh-CN" href="https://ge-shun.github.io/origin-mcp/">
   <link rel="alternate" hreflang="en" href="https://ge-shun.github.io/origin-mcp/en/">
   <link rel="alternate" hreflang="x-default" href="https://ge-shun.github.io/origin-mcp/">
   <link rel="icon" href="../icon.png">
-  <link rel="stylesheet" href="../style.css?v=2">
-  <script src="../site.js?v=2" defer></script>
+  <link rel="stylesheet" href="../style.css?v=3">
+  <script src="../site.js?v=3" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="#" aria-label="Origin MCP home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Origin MCP</span></a>
-      <nav aria-label="Main navigation"><a href="#workflow">How it works</a><a href="#features">Features</a><a href="#install">Get started</a></nav>
+      <nav aria-label="Main navigation"><a href="#workflow">How it works</a><a href="#features">What it does</a><a href="#install">Install</a></nav>
       <div class="header-actions">
         <a class="language-switch" href="../" lang="zh-CN" hreflang="zh-CN">简体中文</a>
         <a class="header-project" href="https://github.com/Ge-Shun/origin-mcp">GitHub</a>
@@ -30,78 +30,78 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow hero-label">Open-source local MCP server</p>
-          <h1>Control <em>Origin</em><br> with AI</h1>
-          <p class="hero-intro">Ask your AI assistant to import data, fit curves, and create and export scientific figures directly in Origin or OriginPro on Windows.</p>
-          <div class="hero-actions"><a class="button button-primary" href="#install">Get started</a><a class="button button-outline" href="https://github.com/Ge-Shun/origin-mcp">View source</a></div>
+          <p class="hero-label">Origin MCP</p>
+          <h1>Tell <em>Origin</em><br> what to plot</h1>
+          <p class="hero-intro">Give your AI assistant a data file and tell it what to plot or fit. The result is right there in Origin on your PC, ready to edit.</p>
+          <div class="hero-actions"><a class="button button-primary" href="#install">Install</a><a class="button button-outline" href="https://github.com/Ge-Shun/origin-mcp">View source</a></div>
           <ul class="requirements" aria-label="System requirements"><li>Windows</li><li>Origin / OriginPro</li><li>Python 3.10+</li></ul>
         </div>
         <div class="demo">
-          <div class="demo-chrome"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Origin MCP <span class="chrome-divider">/</span> Plot demo</span><span class="example-label">Simulated data</span></div>
+          <div class="demo-chrome"><span>Example plots</span><span class="example-label">Simulated data</span></div>
           <div class="demo-body">
-            <div class="demo-tabs" role="group" aria-label="Choose a plot example">
+            <div class="demo-tabs" data-active="fit" role="group" aria-label="Choose a plot example">
               <button type="button" class="demo-tab" data-example="fit" aria-pressed="true">Curve fitting</button>
               <button type="button" class="demo-tab" data-example="line" aria-pressed="false">Time series</button>
-              <button type="button" class="demo-tab" data-example="bar" aria-pressed="false">Grouped columns</button>
+              <button type="button" class="demo-tab" data-example="bar" aria-pressed="false">Columns</button>
             </div>
             <div class="chart-frame">
               <div class="chart-head"><h2 id="chart-title">Exponential decay fit</h2><span id="chart-type">Nonlinear fit</span></div>
-              <canvas id="chart" role="img" aria-label="Simulated response decays over time, with observations scattered around an exponential fit.">Illustration of an exponential decay fit</canvas>
+              <canvas id="chart" role="img" aria-label="The simulated response drops over time. The dots sit on either side of the fitted curve.">Illustration of an exponential decay fit</canvas>
               <div id="chart-legend" class="chart-legend"><span><i class="legend-dot"></i>Observations</span><span><i class="legend-line"></i>Fitted curve</span></div>
             </div>
-            <div class="prompt"><span class="prompt-symbol" aria-hidden="true">›</span><p id="demo-prompt" aria-live="polite">Fit an exponential decay model to the time and response data, then export the graph.</p><button class="copy demo-copy" data-copy="demo-prompt" type="button">Copy prompt</button></div>
+            <div class="prompt"><span class="prompt-symbol" aria-hidden="true">›</span><p id="demo-prompt" aria-live="polite">Fit an exponential decay curve to these measurements and plot it alongside the data points.</p><button class="copy demo-copy" data-copy="demo-prompt" type="button">Copy example</button></div>
           </div>
         </div>
       </div>
     </section>
     <section id="workflow" class="workflow section">
       <div class="wrap">
-        <div class="section-head"><p class="eyebrow">How it works</p><h2>From a prompt to a plot</h2><p>Your AI assistant makes the tool calls. Origin runs the analysis and creates the plots on your Windows computer.</p></div>
+        <div class="section-head"><h2>How a plot comes together</h2></div>
         <ol class="flow">
-          <li><span class="flow-icon" aria-hidden="true">›_</span><div><h3>Describe the task</h3><p>Tell your MCP client which data to use, which analysis to run, and what to export.</p></div></li>
-          <li><span class="flow-icon" aria-hidden="true">↔</span><div><h3>Use the local bridge</h3><p>Origin MCP sends tool calls to Origin through an authenticated local bridge.</p></div></li>
-          <li><span class="flow-icon plot-icon" aria-hidden="true"><i></i><i></i><i></i></span><div><h3>Review and export</h3><p>Review the plots and results in Origin, then save the project or export the figures.</p></div></li>
+          <li><h3>Say what you want to plot</h3><p>For example, plot time and response from a CSV as a scatter plot, then fit a curve.</p></li>
+          <li><h3>Origin runs on your PC</h3><p>Your assistant passes the job to Origin MCP, and the copy of Origin you have open works on the data.</p></li>
+          <li><h3>Take a look before saving</h3><p>Check the fit and the axes. Then tweak the style, save the project, or export the figure.</p></li>
         </ol>
       </div>
     </section>
     <section id="features" class="features section">
       <div class="wrap feature-layout">
-        <div class="section-head"><p class="eyebrow">Features</p><h2>Combine everyday Origin tasks</h2><p>Prepare raw data, reuse plot templates, and export your results.</p><a class="text-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/tools.md">Explore tools and compatibility</a></div>
+        <div class="section-head"><h2>What you can do with Origin MCP</h2><a class="text-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/tools.md">See the full tool list</a></div>
         <div class="feature-list">
-          <article><span class="feature-icon" aria-hidden="true">▤</span><div><h3>Data preparation</h3><p>Import, transform, and export worksheet, matrix, and image data.</p></div></article>
-          <article><span class="feature-icon" aria-hidden="true">∿</span><div><h3>Fitting and analysis</h3><p>Run curve fitting, statistics, signal processing, and Peak Analyzer in batch workflows.</p></div></article>
-          <article><span class="feature-icon" aria-hidden="true">▥</span><div><h3>Scientific plotting</h3><p>Create 2D, 3D, and contour plots with reusable templates, palettes, and multi-panel layouts.</p></div></article>
-          <article><span class="feature-icon" aria-hidden="true">□</span><div><h3>Projects and export</h3><p>Manage Origin projects, folders, and Notes. Save projects and export figures.</p></div></article>
+          <article><h3>Get the data ready</h3><p>Import data into worksheets or matrices, or work with images. Clean up the data before analyzing or exporting it.</p></article>
+          <article><h3>Fit curves and find peaks</h3><p>Fit a curve, process a signal, run statistics, or find peaks with Peak Analyzer. Repeat the same analysis across a batch of files.</p></article>
+          <article><h3>Make figures that match</h3><p>Make line, 3D, or contour plots. Reuse a template and palette when several figures need to look alike.</p></article>
+          <article><h3>Save the project or just the plot</h3><p>Keep worksheets, graphs, and notes in one Origin project. Export a figure on its own when you need it.</p></article>
         </div>
       </div>
     </section>
     <section id="install" class="install section">
       <div class="wrap install-layout">
-        <div class="section-head"><p class="eyebrow">Get started</p><h2>Connect to Origin</h2><p>You need Windows, a licensed copy of Origin or OriginPro, and Python 3.10 or later. Origin 2026 and 2026b are the current target versions.</p><a class="text-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/README.md">Read the full documentation</a></div>
+        <div class="section-head"><h2>Install on Windows</h2><p>You’ll need a licensed copy of Origin or OriginPro and Python 3.10 or later. The project currently targets Origin 2026 and 2026b.</p><a class="text-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/README.md">Read the full setup guide</a></div>
         <ol class="install-steps">
-          <li><h3>Install the MCP server</h3><div class="codebox"><pre><code id="cmd-install">pip install origin-mcp</code></pre><button class="copy" type="button" data-copy="cmd-install">Copy</button></div></li>
-          <li><h3>Configure your MCP client</h3><p>This example is for clients that use <code>mcpServers</code>. If <code>python</code> points to another environment, use the full path to the <code>python.exe</code> where you installed <code>origin-mcp</code>.</p><div class="codebox"><pre><code id="cmd-client">{
+          <li><h3>Install Origin MCP</h3><div class="codebox"><pre><code id="cmd-install">pip install origin-mcp</code></pre><button class="copy" type="button" data-copy="cmd-install">Copy</button></div></li>
+          <li><h3>Connect your assistant</h3><p>If your app reads a <code>mcpServers</code> configuration, use the snippet below. If you have more than one Python installation, point it to the full path of the <code>python.exe</code> you used to install Origin MCP.</p><div class="codebox"><pre><code id="cmd-client">{
   "mcpServers": {
     "origin": {
       "command": "python",
       "args": ["-m", "origin_mcp"]
     }
   }
-}</code></pre><button class="copy" type="button" data-copy="cmd-client">Copy</button></div><a class="text-link small-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/mcp-config.md">See client-specific setup</a></li>
-          <li><h3>Install and start the Origin bridge</h3><div class="codebox"><pre><code id="cmd-bridge">origin-mcp install-origin-app --force</code></pre><button class="copy" type="button" data-copy="cmd-bridge">Copy</button></div><p>Follow the <a href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/origin-ui-buttons.md">registration guide</a> to add the Start and Stop apps. Click <strong>Origin MCP Bridge Start</strong> once per Origin session.</p></li>
-          <li><h3>Verify the connection</h3><div class="codebox"><pre><code id="cmd-check">origin-mcp status
+}</code></pre><button class="copy" type="button" data-copy="cmd-client">Copy</button></div><a class="text-link small-link" href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/mcp-config.md">Find instructions for your app</a></li>
+          <li><h3>Start the bridge in Origin</h3><div class="codebox"><pre><code id="cmd-bridge">origin-mcp install-origin-app --force</code></pre><button class="copy" type="button" data-copy="cmd-bridge">Copy</button></div><p>Follow the <a href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/origin-ui-buttons.md">registration guide</a> to add the Start and Stop apps. Each time you open Origin, click <strong>Origin MCP Bridge Start</strong>.</p></li>
+          <li><h3>Check the connection</h3><div class="codebox"><pre><code id="cmd-check">origin-mcp status
 origin-mcp doctor --ping-origin</code></pre><button class="copy" type="button" data-copy="cmd-check">Copy</button></div></li>
         </ol>
       </div>
     </section>
     <section id="faq" class="faq section">
       <div class="wrap faq-layout">
-        <div class="section-head"><p class="eyebrow">FAQ</p><h2>Before you install</h2></div>
+        <div class="section-head"><h2>Common questions</h2></div>
         <div class="faq-list">
-          <details><summary>Can I run Origin MCP on macOS or Linux?</summary><p>The project targets Windows with Origin or OriginPro installed. A local Origin session runs the plotting and analysis.</p></details>
-          <details><summary>How does the local bridge connect?</summary><p>The bridge listens on <code>127.0.0.1</code> and authenticates requests with a session token by default. Use <code>ORIGIN_MCP_ALLOWED_ROOTS</code> to restrict the directories tools can access.</p></details>
-          <details><summary>How do I troubleshoot the bridge?</summary><p>Make sure Origin is open and you have clicked <strong>Origin MCP Bridge Start</strong>. Run <code>origin-mcp doctor --ping-origin</code>, then see the <a href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/origin-bridge.md">bridge troubleshooting guide</a> if needed.</p></details>
-          <details><summary>How can I report an issue or contribute?</summary><p>The project is in testing. Share feedback from real workflows or report reproducible problems in <a href="https://github.com/Ge-Shun/origin-mcp/issues">GitHub Issues</a>.</p></details>
+          <details><summary>Does it work on Mac or Linux?</summary><p>For now, you’ll need a Windows PC with Origin or OriginPro installed.</p></details>
+          <details><summary>Where does the bridge run?</summary><p>It runs on your PC and listens only on <code>127.0.0.1</code>. Requests use a session token by default. Set <code>ORIGIN_MCP_ALLOWED_ROOTS</code> if you want to limit which folders the tools can open.</p></details>
+          <details><summary>What if the bridge won’t connect?</summary><p>Check that Origin is open, click <strong>Origin MCP Bridge Start</strong>, and run <code>origin-mcp doctor --ping-origin</code>. If it still won’t connect, see the <a href="https://github.com/Ge-Shun/origin-mcp/blob/main/docs/origin-bridge.md">bridge troubleshooting guide</a> if needed.</p></details>
+          <details><summary>Where can I report a problem?</summary><p>The project is still in testing. If something goes wrong, share your Origin version and the steps to reproduce it in <a href="https://github.com/Ge-Shun/origin-mcp/issues">GitHub Issues</a>.</p></details>
         </div>
       </div>
     </section>

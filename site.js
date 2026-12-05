@@ -2,8 +2,8 @@ const examples = {
   fit: {
     title: "指数衰减拟合",
     type: "非线性拟合",
-    prompt: "对时间和响应数据做指数衰减拟合，并导出图表。",
-    description: "模拟响应随时间衰减，散点分布在指数拟合曲线周围。",
+    prompt: "帮我用指数衰减模型拟合这组数据，画出原始散点和拟合曲线。",
+    description: "模拟响应随时间下降，散点分布在指数拟合曲线两侧。",
     legend: [["观测值", "legend-dot"], ["拟合曲线", "legend-line"]],
     xAxis: "时间 (s)",
     yAxis: "响应 (a.u.)",
@@ -18,7 +18,7 @@ const examples = {
   line: {
     title: "两组样本的时间序列",
     type: "XY 折线图",
-    prompt: "以时间为 X 轴、两组样本的响应为 Y 轴，绘制折线图并标注图例。",
+    prompt: "把 A 和 B 两组数据画在一张图上，横轴用时间，图例写清是哪一组。",
     description: "两组模拟样本的响应随时间上升，A 组末端响应高于 B 组。",
     legend: [["样本 A", "legend-line"], ["样本 B", "legend-line legend-alt"]],
     xAxis: "时间 (min)",
@@ -33,7 +33,7 @@ const examples = {
   bar: {
     title: "各条件下的样本响应",
     type: "分组柱形图",
-    prompt: "按实验条件绘制分组柱形图，对比样本 A 与样本 B 的平均响应。",
+    prompt: "按实验条件比较 A、B 两组的平均响应，用并排的柱子画出来。",
     description: "三个模拟条件下的响应对比。A 组在条件一和条件三较高，B 组在条件二较高。",
     legend: [["样本 A", "legend-box"], ["样本 B", "legend-box legend-alt"]],
     xAxis: "实验条件",
@@ -48,8 +48,8 @@ const englishExamples = {
   fit: {
     title: "Exponential decay fit",
     type: "Nonlinear fit",
-    prompt: "Fit an exponential decay model to the time and response data, then export the graph.",
-    description: "Simulated response decays over time, with observations scattered around an exponential fit.",
+    prompt: "Fit an exponential decay curve to these measurements and plot it alongside the data points.",
+    description: "The simulated response drops over time. The dots sit on either side of the fitted curve.",
     legend: [["Observations", "legend-dot"], ["Fitted curve", "legend-line"]],
     xAxis: "Time (s)",
     yAxis: "Response (a.u.)"
@@ -57,7 +57,7 @@ const englishExamples = {
   line: {
     title: "Time series for two samples",
     type: "XY line plot",
-    prompt: "Plot both samples' responses against time as lines and label the series in a legend.",
+    prompt: "Can you plot samples A and B on the same time axis and label both lines?",
     description: "The responses of two simulated samples rise over time. Sample A finishes above sample B.",
     legend: [["Sample A", "legend-line"], ["Sample B", "legend-line legend-alt"]],
     xAxis: "Time (min)",
@@ -66,7 +66,7 @@ const englishExamples = {
   bar: {
     title: "Sample response by condition",
     type: "Grouped columns",
-    prompt: "Compare the mean responses of samples A and B by condition in a grouped column chart.",
+    prompt: "Use side-by-side columns to compare the mean response of samples A and B under each condition.",
     description: "Sample A has the higher response in conditions 1 and 3. Sample B has the higher response in condition 2.",
     legend: [["Sample A", "legend-box"], ["Sample B", "legend-box legend-alt"]],
     xAxis: "Experimental condition",
@@ -85,14 +85,14 @@ const copyMessages = isEnglish
   ? {
       copied: "Copied",
       success: "Copied to clipboard",
-      manual: "Copy manually",
-      failure: "Could not access the clipboard. Copy the selected text manually."
+      manual: "Selected",
+      failure: "Text selected. Copy it with your usual keyboard shortcut."
     }
   : {
       copied: "已复制",
       success: "已复制到剪贴板",
-      manual: "请手动复制",
-      failure: "无法访问剪贴板，请手动复制所选文字"
+      manual: "已选中",
+      failure: "已选中文字，可以用快捷键复制。"
     };
 
 const chart = document.getElementById("chart");
@@ -205,10 +205,13 @@ function drawChart() {
   }
 }
 
-const exampleButtons = document.querySelectorAll("[data-example]");
+const exampleControls = document.querySelector(".demo-tabs");
+const exampleButtons = exampleControls.querySelectorAll("[data-example]");
 for (const button of exampleButtons) {
   button.addEventListener("click", () => {
-    currentExample = localizedExamples[button.dataset.example];
+    const exampleName = button.dataset.example;
+    currentExample = localizedExamples[exampleName];
+    exampleControls.dataset.active = exampleName;
     const { title, type, prompt, description, legend } = currentExample;
     for (const otherButton of exampleButtons) {
       otherButton.setAttribute("aria-pressed", String(otherButton === button));
@@ -255,9 +258,9 @@ for (const button of document.querySelectorAll("[data-copy]")) {
         range.selectNodeContents(source);
         selection.removeAllRanges();
         selection.addRange(range);
+        button.textContent = copyMessages.manual;
+        copyStatus.textContent = copyMessages.failure;
       }
-      button.textContent = copyMessages.manual;
-      copyStatus.textContent = copyMessages.failure;
     }
     resetCopyLabels.set(button, setTimeout(() => {
       button.textContent = originalLabel;
