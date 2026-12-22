@@ -232,3 +232,47 @@ def test_classify_non_running_states(
 
     assert result["state"] == expected_state
     assert result["exit_code"] == expected_exit
+
+
+@pytest.mark.parametrize("version,match", [(cli.__version__, True), ("0.1.4", False), (None, None)])
+def test_live_bridge_version(version, match, tmp_path, monkeypatch, capsys):
+    report = diagnostics.collect_diagnostics(
+        request_fn=lambda *args, **kwargs: {"version": version},
+        status_path=str(tmp_path / "missing.json"),
+    )
+    assert report["versions"] == {"server": cli.__version__, "bridge": version, "match": match}
+    monkeypatch.setattr(cli, "collect_diagnostics", lambda **kwargs: report)
+    assert cli.main(["status"]) == 0
+    output = capsys.readouterr().out
+    assert f"server {cli.__version__}" in output
+    assert ("Version mismatch" in output) == (match is False)
+    assert cli.main(["doctor", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["diagnostics"]["versions"] == report["versions"]
+
+
+@pytest.mark.parametrize("pip_code,app_code", [(0, 0), (1, 0), (0, 2)])
+def test_upgrade_reloads_updated_package(monkeypatch, pip_code, app_code):
+    calls = []
+
+    def stopped(*args, **kwargs):
+        raise ConnectionRefusedError
+
+    def run(command):
+        calls.append(command)
+        return cli.subprocess.CompletedProcess(command, pip_code if len(calls) == 1 else app_code)
+
+    monkeypatch.setattr(cli.socket, "create_connection", stopped)
+    monkeypatch.setattr(cli.subprocess, "run", run)
+    assert cli.main(["upgrade"]) == (pip_code or app_code)
+    expected = [[cli.sys.executable, "-m", "pip", "install", "--upgrade", "origin-mcp"]]
+    if not pip_code:
+        expected.append([cli.sys.executable, "-m", "origin_mcp", "install-origin-app", "--force"])
+    assert calls == expected
+
+
+def test_upgrade_refuses_live_bridge(monkeypatch):
+    from contextlib import nullcontext
+
+    monkeypatch.setattr(cli.socket, "create_connection", lambda *a, **kw: nullcontext())
+    monkeypatch.setattr(cli.subprocess, "run", lambda *a: pytest.fail("unexpected install"))
+    assert cli.main(["upgrade"]) == 1

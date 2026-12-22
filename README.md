@@ -43,7 +43,7 @@ Fetch and follow https://raw.githubusercontent.com/Ge-Shun/origin-mcp/main/docs/
 1. Install the MCP server:
 
 ```bash
-pip install origin-mcp
+python -m pip install origin-mcp
 ```
 
 2. Add the MCP server to your client (use the absolute `python.exe` path if
@@ -65,7 +65,7 @@ pip install origin-mcp
    **Origin MCP Bridge Start** once per Origin session:
 
 ```powershell
-origin-mcp install-origin-app --force
+python -m origin_mcp install-origin-app
 ```
 
 4. Verify the bridge and live Origin connection:
@@ -77,6 +77,28 @@ origin-mcp doctor --ping-origin
 
 Both diagnostic commands support `--json`. For manual bridge startup or
 troubleshooting, see the [bridge guide](docs/origin-bridge.md).
+
+### Upgrade
+
+Click **Origin MCP Bridge Stop** and close MCP clients using this environment.
+Use the same Python interpreter as the client. Back up any local edits to the
+two App folders before replacing them.
+
+For 0.1.4 or earlier, run both commands.
+
+```powershell
+python -m pip install --upgrade origin-mcp
+python -m origin_mcp install-origin-app --force
+```
+
+From 0.1.5 onward, one command updates both the package and the Apps.
+
+```powershell
+python -m origin_mcp upgrade
+```
+
+Restart Origin and the MCP client, click **Origin MCP Bridge Start**, and run
+`origin-mcp status` to compare versions. Existing registered buttons can be reused.
 
 ## Documentation
 

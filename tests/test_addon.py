@@ -416,7 +416,8 @@ def test_install_missing_uses_user_flag_when_not_writable(monkeypatch) -> None:
     assert captured["args"] == ["install", "--progress-bar", "off", "--user", "pandas>=2.0"]
 
 
-def test_pip_success_with_invisible_package_raises(monkeypatch) -> None:
+def test_pip_success_with_invisible_package_raises(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("ORIGIN_MCP_BRIDGE_STATUS", str(tmp_path / "status.json"))
     addon = load_addon_module()
     monkeypatch.setattr(addon, "_missing_runtime_packages", lambda: ["pandas>=2.0"])
     monkeypatch.setattr(addon, "_user_install_flag", lambda: ["--user"])

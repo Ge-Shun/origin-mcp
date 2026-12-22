@@ -41,7 +41,7 @@
 1. 安装 MCP server：
 
 ```bash
-pip install origin-mcp
+python -m pip install origin-mcp
 ```
 
 2. 添加 MCP 客户端配置；如果 `python` 指向其他环境，请改用对应 `python.exe` 的
@@ -63,7 +63,7 @@ pip install origin-mcp
    **Origin MCP Bridge Start**：
 
 ```powershell
-origin-mcp install-origin-app --force
+python -m origin_mcp install-origin-app
 ```
 
 4. 验证 bridge 和 Origin 实时连接：
@@ -75,6 +75,25 @@ origin-mcp doctor --ping-origin
 
 两个诊断命令都支持 `--json`。手动启动和故障排查见
 [bridge 指南](docs/origin-bridge.md)。
+
+### 升级
+
+先点击 **Origin MCP Bridge Stop**，关闭使用该环境的 MCP 客户端。在同一个 Python 环境中运行以下命令，更新服务端并替换两个 App 目录。请先备份对 App 源码的本地修改。
+
+从 0.1.4 或更早版本升级时运行
+
+```powershell
+python -m pip install --upgrade origin-mcp
+python -m origin_mcp install-origin-app --force
+```
+
+已安装 0.1.5 或更高版本时，一条命令即可完成升级。
+
+```powershell
+python -m origin_mcp upgrade
+```
+
+重新打开 Origin 和 MCP 客户端，点击 **Origin MCP Bridge Start**，运行 `origin-mcp status` 核对两端版本。已注册的按钮可继续使用。
 
 ## 文档
 

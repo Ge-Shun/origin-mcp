@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .bridge_client import OriginBridgeConfig, request_bridge
 from .bridge_handshake import read_handshake
 from .errors import OriginBridgeError
@@ -223,6 +224,7 @@ def collect_diagnostics(
     bridge_check: dict[str, Any] = {"ok": False}
     origin_check: dict[str, Any] | None = None
     recommendations: list[str] = []
+    bridge_version = None
     bridge_request = request_fn or request_bridge
 
     try:
@@ -234,6 +236,13 @@ def collect_diagnostics(
             timeout=config.timeout,
         )
         bridge_check = {"ok": True, "response": response}
+        bridge_version = response.get("version") or None
+        if bridge_version and bridge_version != __version__:
+            recommendations.append(
+                f"Version mismatch: server {__version__}, bridge {bridge_version}. "
+                "Stop the bridge, run python -m origin_mcp upgrade in the MCP environment, "
+                "then restart Origin and the MCP client."
+            )
     except OriginBridgeError as exc:
         bridge_check = {
             "ok": False,
@@ -307,6 +316,11 @@ def collect_diagnostics(
 
     next_actions = _dedupe_strings(recommendations)
     return {
+        "versions": {
+            "server": __version__,
+            "bridge": bridge_version,
+            "match": bridge_version == __version__ if bridge_version else None,
+        },
         "config": config_info,
         "status_file": status_file,
         "status_diagnostics": status_diagnostics(

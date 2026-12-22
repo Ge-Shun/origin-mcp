@@ -5,8 +5,8 @@ MCP client is Codex.
 
 ## Target
 
-Configure a user-level Codex MCP server named `origin` that launches the local
-editable checkout:
+Configure a user-level Codex MCP server named `origin` that launches the installed
+Python package:
 
 ```toml
 [mcp_servers.origin]

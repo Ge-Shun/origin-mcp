@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the selected version tag to PyPI
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Validate and build distributions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install build twine -e ".[dev]"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "v$(python -c 'import origin_mcp; print(origin_mcp.__version__)')" = "$GITHUB_REF_NAME"
+          fi
+          python scripts/check_release_consistency.py
+          python -m ruff check .
+          python -m ruff format --check .
+          python -m mypy
+          python -m pytest -q --cov=origin_mcp --cov-fail-under=80
+          python -m build
+          python -m twine check --strict dist/*
+      - name: Verify installation and App replacement outside the source tree
+        shell: pwsh
+        run: |
+          python -m venv "$env:RUNNER_TEMP/smoke"
+          $py = "$env:RUNNER_TEMP/smoke/Scripts/python.exe"
+          $wheel = (Get-Item dist/*.whl).FullName
+          Set-Location $env:RUNNER_TEMP
+          $env:LOCALAPPDATA = "$env:RUNNER_TEMP/smoke-apps"
+          $PSNativeCommandUseErrorActionPreference = $true
+          & $py -m pip install $wheel
+          & $py -m origin_mcp --version
+          & $py -m origin_mcp install-origin-app
+          & $py -m origin_mcp install-origin-app --force
+          & $py -c "import asyncio; from origin_mcp.server import mcp; assert asyncio.run(mcp.list_tools())"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: distributions
+          path: dist/*
+          if-no-files-found: error
+
+  github:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: distributions
+          path: dist
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+
+  pypi:
+    needs: build
+    if: github.ref_type == 'tag' && inputs.publish
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: distributions
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import socket
+import subprocess
 import sys
 from collections.abc import Sequence
 from typing import Any, TextIO
 
+from . import __version__
+from .bridge_client import OriginBridgeConfig
 from .diagnostics import (
     EXIT_DIAGNOSTIC_ERROR,
     classify_diagnostics,
@@ -45,6 +49,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "With no arguments, the MCP server runs over stdio."
         ),
     )
+    parser.add_argument("--version", action="version", version=f"origin-mcp {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     install = subparsers.add_parser(
@@ -59,6 +64,11 @@ def _build_parser() -> argparse.ArgumentParser:
     install.add_argument(
         "--destination",
         help="override the Origin Apps directory (primarily for testing)",
+    )
+
+    subparsers.add_parser(
+        "upgrade",
+        help="upgrade the PyPI package and replace both Origin Apps after stopping the bridge",
     )
 
     status = subparsers.add_parser(
@@ -132,6 +142,12 @@ def _write_human_report(
     config = _dict_value(report, "config")
     print(f"Address: {config.get('host')}:{config.get('port')}", file=output)
 
+    versions = _dict_value(report, "versions")
+    if versions:
+        print(
+            f"Versions: server {versions['server']}, bridge {versions.get('bridge') or 'unknown'}",
+            file=output,
+        )
     bridge = _dict_value(report, "bridge")
     if bridge.get("ok"):
         print("Bridge: reachable", file=output)
@@ -219,6 +235,32 @@ def _run_diagnostics(parsed: argparse.Namespace, *, detailed: bool) -> int:
     return int(assessment["exit_code"])
 
 
+def _upgrade() -> int:
+    """Install with this interpreter, then stage Apps from a fresh process."""
+    config = OriginBridgeConfig.from_env()
+    try:
+        with socket.create_connection((config.host, config.port), timeout=5):
+            print("Stop the running Origin bridge before upgrading.", file=sys.stderr)
+            return 1
+    except ConnectionRefusedError:
+        pass
+    except OSError as exc:
+        print(f"Cannot verify that the bridge is stopped: {exc}", file=sys.stderr)
+        return 1
+
+    python = sys.executable
+    result = subprocess.run([python, "-m", "pip", "install", "--upgrade", "origin-mcp"])
+    if result.returncode:
+        print("Package upgrade failed. Origin Apps were left unchanged.", file=sys.stderr)
+        return result.returncode
+    result = subprocess.run([python, "-m", "origin_mcp", "install-origin-app", "--force"])
+    if result.returncode:
+        print("Retry with python -m origin_mcp install-origin-app --force.", file=sys.stderr)
+    else:
+        print("Restart Origin and the MCP client. Start the bridge and run origin-mcp status.")
+    return result.returncode
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the MCP server by default, or an explicitly requested CLI command."""
 
@@ -230,17 +272,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     parsed = _build_parser().parse_args(args)
+    if parsed.command == "upgrade":
+        return _upgrade()
     if parsed.command == "install-origin-app":
         from .app_installer import install_origin_apps
 
-        installed = install_origin_apps(
-            force=parsed.force,
-            destination=parsed.destination,
-        )
+        try:
+            installed = install_origin_apps(force=parsed.force, destination=parsed.destination)
+        except (OSError, RuntimeError) as exc:
+            print(f"Origin App installation failed: {exc}", file=sys.stderr)
+            return 1
         print("Staged Origin App sources:")
         for path in installed:
             print(f"  {path}")
-        print("In Origin's Command Window, pack the Apps with:")
+        print("For first registration, run these commands in Origin's Command Window:")
         for path in installed:
             opx = path.with_suffix(".opx")
             print(f'mkOPX app:="{path.name}" opx:="{opx}";')
