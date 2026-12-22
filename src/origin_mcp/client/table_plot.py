@@ -136,13 +136,15 @@ class _TablePlotMixin(_OriginClientBase):
         )
         df = self._coerce_x_datetime(df, x_name)
 
+        style_mode_actual = self._normalize_style_mode(style_mode)
+        if palette_name is not None:
+            self._normalize_palette_name(palette_name)
         actual_book_name = book_name or (
             self._safe_filename(f"{graph_name}_Data") if graph_name else None
         )
         wks = self._new_sheet(book_name=actual_book_name, sheet_name=sheet_name)
         wks.from_df(df)
 
-        style_mode_actual = self._normalize_style_mode(style_mode)
         visual_defaults = resolve_visual_defaults(
             chart_type=kind,
             chart_variant=template or kind,
@@ -216,6 +218,8 @@ class _TablePlotMixin(_OriginClientBase):
                 "transparency": decision_value(visual_defaults, "marks", "transparency"),
             }
             self.apply_nature_style(**style_kwargs)
+        elif palette_name and kind in {"line", "line_symbol", "scatter", "column"}:
+            visual_defaults["series_palette"] = self._apply_series_palette([layer], palette_name)
         if kind == "histogram":
             resolved_bin_width = histogram_bin_width
             if histogram_bin_width == "auto" or (histogram_bin_width is None and template is None):
@@ -251,6 +255,17 @@ class _TablePlotMixin(_OriginClientBase):
             display_name=self._object_long_name(graph, default=graph_name),
             visual_defaults=visual_defaults,
         )
+
+    def _apply_series_palette(self, layers: list[Any], name: str) -> dict[str, Any]:
+        """Apply only the requested colors, retaining template typography and geometry."""
+        plots = [plot for layer in layers for plot in self._layer_plots(layer)]
+        palette_name = self._normalize_palette_name(name)
+        if palette_name == "lcpmgh_auto":
+            palette_name, _ = self._select_palette_for_count(len(plots))
+        colors = self._named_palette(palette_name)
+        for index, plot in enumerate(plots):
+            self._set_origin_property(plot, "color", colors[index % len(colors)])
+        return {"name": palette_name, "plots": len(plots)}
 
     def plot_dual_y(
         self,
@@ -304,6 +319,8 @@ class _TablePlotMixin(_OriginClientBase):
         y2_names = [self._resolve_column(columns, col, default_index=1) for col in y2_cols]
         df = self._coerce_x_datetime(df, x_name)
         style_mode_actual = self._normalize_style_mode(style_mode)
+        if palette_name is not None:
+            self._normalize_palette_name(palette_name)
         visual_defaults = resolve_visual_defaults(
             chart_type=plot_type,
             chart_variant=plot_type,
@@ -371,6 +388,10 @@ class _TablePlotMixin(_OriginClientBase):
                 show_legend=show_legend_actual,
                 palette_name=decision_value(visual_defaults, "palette_name"),
                 transparency=decision_value(visual_defaults, "marks", "transparency"),
+            )
+        elif palette_name:
+            visual_defaults["series_palette"] = self._apply_series_palette(
+                [layer_left, layer_right], palette_name
             )
         try:
             self.format_graph(

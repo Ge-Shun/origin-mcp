@@ -372,7 +372,7 @@ def test_smart_defaults_format_dual_y_axes_independently_and_align_ticks() -> No
         series_count=2,
         row_count=4,
         x_values=[0, 1, 2, 3],
-        y_series=[[20.1, 20.2, 20.3, 20.4], [100_000, 200_000, 300_000, 400_000]],
+        y_series=[[20.1, 20.2, 20.3, 20.4], [100_000, 200_000, 400_000, 300_000]],
         y_names=["temperature_C"],
         y2_names=["pressure_Pa"],
     )
@@ -533,7 +533,7 @@ def test_smart_column_labels_compact_single_series_and_reserves_top_space() -> N
     assert decision_value(defaults, "annotations", "data_labels", "layer_formats") == [
         {"number_format": "decimal", "decimal_places": 1}
     ]
-    assert decision_value(defaults, "annotations", "data_labels", "font_size") == 8
+    assert decision_value(defaults, "annotations", "data_labels", "font_size") == 16
     assert defaults["annotations"]["data_labels"]["font_size"]["reason"] == (
         "quiet_annotation_typography"
     )
@@ -578,12 +578,12 @@ def test_smart_scatter_labels_small_sets_or_only_extrema() -> None:
     )
 
     assert decision_value(small, "annotations", "data_labels", "scope") == "all"
-    assert decision_value(small, "annotations", "data_labels", "font_size") == 8
+    assert decision_value(small, "annotations", "data_labels", "font_size") == 16
     assert small["annotations"]["data_labels"]["font_size"]["reason"] == (
         "quiet_annotation_typography"
     )
     assert decision_value(moderate, "annotations", "data_labels", "scope") == "extrema"
-    assert decision_value(moderate, "annotations", "data_labels", "font_size") == 8
+    assert decision_value(moderate, "annotations", "data_labels", "font_size") == 16
     assert decision_value(dense, "annotations", "data_labels", "show") is False
 
 
@@ -609,3 +609,51 @@ def test_smart_mixed_sign_bar_uses_zero_reference_without_crowded_labels() -> No
             "line_width": 1.0,
         }
     ]
+
+
+def test_grouped_columns_reserve_a_legend_column():
+    kwargs = dict(
+        chart_type="column",
+        series_count=2,
+        row_count=3,
+        x_values=[0, 1, 2],
+        y_series=[[2, 1, 3], [4, 1, 5]],
+    )
+    defaults = resolve_visual_defaults(**kwargs)
+    assert decision_value(defaults, "legend", "position") == "outside_right"
+    assert decision_value(defaults, "canvas", "right_margin") >= 0.2
+    hidden = resolve_visual_defaults(**kwargs, show_legend=False)
+    assert decision_value(hidden, "legend", "position") is None
+    assert not decision_value(hidden, "legend", "layout", "outside")
+
+
+def test_nearby_line_endpoints_and_scatter_values_suppress_labels():
+    for chart, series in [
+        ("line", [[-10, 2, 4], [5, 8, 4.01]]),
+        ("scatter", [[0, 0.01, 5]]),
+    ]:
+        defaults = resolve_visual_defaults(
+            chart_type=chart,
+            series_count=len(series),
+            row_count=3,
+            x_values=[0, 0.01, 1],
+            y_series=series,
+        )
+        labels = defaults["annotations"]["data_labels"]
+        assert decision_value(labels, "show") is False
+        assert labels["show"]["reason"] == "automatic_labels_would_overlap"
+        assert decision_value(labels, "scope") == "none"
+
+
+def test_endpoint_clearance_compares_relative_positions_on_dual_axes():
+    for right, visible in [([0, 1000, 500], False), ([0, 1000, 5], True)]:
+        defaults = resolve_visual_defaults(
+            chart_type="line",
+            series_count=2,
+            row_count=3,
+            x_values=[0, 1, 2],
+            y_names=["left"],
+            y2_names=["right"],
+            y_series=[[0, 10, 5], right],
+        )
+        assert decision_value(defaults, "annotations", "data_labels", "show") is visible

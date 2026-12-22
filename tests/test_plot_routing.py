@@ -150,3 +150,17 @@ def test_plot_table_by_id_plotxy_route(fake_client: OriginClient, tmp_path: Path
 def test_multi_y_uses_origin_group_styles(fake_client, tmp_path, kind):
     fake_client.plot_table(path=_xy_csv(tmp_path), kind=kind, x_col="x", y_cols=["y1", "y2"])
     assert fake_client.op.graphs[-1][0].grouped
+
+
+def test_explicit_palette_colors_without_changing_template(fake_client, tmp_path):
+    _, graph = fake_client.plot_table(path=_xy_csv(tmp_path), kind="line", palette_name="nature")
+    plots = fake_client.op.graphs[-1][0].plot_list()
+    assert [p.color for p in plots] == fake_client._named_palette("nature")[:2]
+    assert graph.style_mode == "origin_default"
+
+
+def test_invalid_plot_palette_fails_before_import(fake_client, tmp_path):
+    with pytest.raises(OriginOperationError, match="Unsupported palette"):
+        fake_client.plot_table(path=_xy_csv(tmp_path), kind="line", palette_name="bad-name")
+    assert not fake_client.op.books
+    assert not fake_client.op.graphs

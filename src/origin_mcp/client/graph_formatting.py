@@ -638,9 +638,12 @@ class _GraphFormattingMixin(_GraphFormattingHelperMixin):
         link_layers: bool = False,
         common_x_scale: bool = False,
         common_y_scale: bool = False,
+        panel_font_size: int | None = None,
     ) -> dict[str, Any]:
         """Merge existing graph pages into a publication-style multi-panel graph."""
 
+        if panel_font_size is not None and not 1 <= panel_font_size <= 144:
+            raise OriginOperationError("panel_font_size must be between 1 and 144 pt.")
         resolved = self._validated_graph_names(graph_names)
         rows, columns = self._panel_grid(len(resolved), rows, columns)
         unit_key = self._merge_unit(unit)
@@ -697,6 +700,11 @@ class _GraphFormattingMixin(_GraphFormattingHelperMixin):
         after = self._graph_page_names()
         created = sorted(after - before)
         created_name = created[0] if len(created) == 1 else None
+        if panel_font_size is not None and not created_name:
+            raise OriginOperationError(
+                "Cannot identify a unique merged page for panel formatting. Check the graph list.",
+                error_code="graph_merge_output_unknown",
+            )
         actual_name = created_name
         if safe_output_name and created_name:
             renamed = self.rename_object(created_name, safe_output_name, object_type="graph")
@@ -705,7 +713,10 @@ class _GraphFormattingMixin(_GraphFormattingHelperMixin):
             actual_name = safe_output_name
         if output_name and actual_name:
             self._remember_graph_alias(output_name, actual_name)
+        if panel_font_size is not None and actual_name:
+            self._format_panel_fonts(actual_name, panel_font_size)
         return {
+            "panel_font_size": panel_font_size,
             "graph_names": resolved,
             "output_graph": actual_name,
             "created_graphs": created,
@@ -714,6 +725,21 @@ class _GraphFormattingMixin(_GraphFormattingHelperMixin):
             "script": script,
             **result,
         }
+
+    def _format_panel_fonts(self, graph_name: str, size: int) -> None:
+        graph = self._find_or_active_graph(graph_name)
+        commands = [f'win -a "{self._escape_labtalk(graph_name)}";']
+        for index, layer in enumerate(self._graph_layers(graph), start=1):
+            commands.append(f"layer -s {index};")
+            for axis in ("x", "y"):
+                commands.append(f"layer.{axis}.ticklabel.pt={size};")
+            for label in ("xb", "yl"):
+                commands.append(f"{label}.fsize={size + 2};")
+            if layer.label("Legend") is not None:
+                commands.append(f"legend.fsize={size};")
+        commands.append("layer -s 1;")
+        if self.run_labtalk(" ".join(commands)).get("result") is False:
+            raise OriginOperationError(f"Merged {graph_name}, but could not set panel fonts.")
 
     def create_graph_layout(
         self,

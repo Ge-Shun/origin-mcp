@@ -920,7 +920,11 @@ def origin_arrange_layers(
         "direction": ("horizontal", "vertical"),
         "unit": ("percent", "inch", "cm", "mm", "pixel", "point"),
         "label_style": ("none", "capitalA", "a", "custom"),
-    }
+    },
+    parameter_descriptions={
+        "panel_font_size": "Merged X/Y tick and legend size in pt. Axis titles use two pt more.",
+    },
+    parameter_constraints={"panel_font_size": {"ge": 1, "le": 144}},
 )
 def origin_merge_graphs(
     graph_names: list[str],
@@ -941,8 +945,11 @@ def origin_merge_graphs(
     link_layers: bool = False,
     common_x_scale: bool = False,
     common_y_scale: bool = False,
+    panel_font_size: int | None = None,
 ) -> dict[str, Any]:
-    """Merge existing graph pages into a publication-style multi-panel graph."""
+    """Merge graph pages in input order. Use rows=2, columns=2 and label_style="capitalA"
+    for four labeled panels. Omit panel_font_size to keep the source typography.
+    Preview the returned output_graph with origin_view_graph."""
 
     return _wrap(
         lambda: _ok(
@@ -966,6 +973,7 @@ def origin_merge_graphs(
                 link_layers=link_layers,
                 common_x_scale=common_x_scale,
                 common_y_scale=common_y_scale,
+                panel_font_size=panel_font_size,
             ),
         )
     )

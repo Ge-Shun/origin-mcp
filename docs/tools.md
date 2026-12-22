@@ -328,8 +328,16 @@ separation, simulated color-vision separation, white-page contrast, and hue
 coverage. The selection notice exposes the same metrics. Dedicated table
 plotting tools and the parameterized `origin_plot` entry point accept
 `palette_name`; an explicit registered palette name always overrides automatic
-selection. Origin or custom template palettes remain untouched in
-`origin_default` mode.
+selection. In `origin_default` mode, line, line + symbol, scatter, column and
+dual-Y plots keep the template colors unless you supply `palette_name`. For
+example, `palette_name="nature"` changes the series colors while preserving
+the template typography.
+
+Grouped columns reserve space for the legend on the right. Automatic labels
+on small scatter plots and single-series columns use 16 pt in the default
+style. When nearby scatter labels or line endpoints would overlap, Origin MCP
+omits that set of labels. Dual-Y endpoint comparisons use the position on
+each axis so different units can share a panel.
 
 Distribution and field-color tools use safer visual defaults: histograms choose
 a bounded Freedman-Diaconis bin width unless `bin_width` or a custom template is
@@ -453,7 +461,10 @@ routes in addition to the existing FigureSpec and layer-arrangement tools:
 
 - Graph merging through `origin_merge_graphs` combines graph pages into a new multi-panel graph with
   explicit rows, columns, gaps, margins, panel labels, and optional common
-  scales. Common X-scale sizing works in Origin 2026; common Y-scale sizing uses
+  scales. For a 2 × 2 figure, set `rows=2`, `columns=2`, `label_style="capitalA"`
+  and `panel_font_size=20` to give the merged panels 20 pt ticks and legends
+  with 22 pt bottom and left axis titles. Omit the size to retain the merged
+  graph’s original typography. Common X-scale sizing works in Origin 2026; common Y-scale sizing uses
   `resizeheightbyscale` and requires Origin 2026b or newer.
 - Layout creation through `origin_create_graph_layout` creates a Layout page containing selected graph
   pages while retaining them as separately editable graphs.

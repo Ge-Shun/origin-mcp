@@ -586,3 +586,28 @@ def test_remove_plot_from_graph(fake_client: OriginClient) -> None:
     result = fake_client.remove_plot_from_graph(plot_index=0, graph_name="G1")
 
     assert result["removed_plot_index"] == 0
+
+
+def test_merge_font_size_changes_only_merged_layers(fake_client, monkeypatch):
+    fake_client.op.add_graph("One")
+    fake_client.op.add_graph("Two")
+    scripts = []
+
+    def run(script):
+        scripts.append(script)
+        if script.startswith("merge_graph "):
+            fake_client.op.add_graph("Combined", layers=2)
+        return {"result": True}
+
+    monkeypatch.setattr(fake_client, "run_labtalk", run)
+    result = fake_client.merge_graphs(["One", "Two"], panel_font_size=18)
+    assert result["output_graph"] == "Combined"
+    assert scripts[-1].startswith('win -a "Combined";')
+    assert scripts[-1].count("layer.y.ticklabel.pt=18;") == 2
+    assert scripts[-1].count("xb.fsize=20;") == 2
+    assert scripts[-1].endswith("layer -s 1;")
+
+
+def test_merge_rejects_invalid_panel_font_before_merging(fake_client):
+    with pytest.raises(OriginOperationError, match="panel_font_size"):
+        fake_client.merge_graphs(["G1", "G2"], panel_font_size=0)

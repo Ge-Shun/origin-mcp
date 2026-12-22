@@ -21,7 +21,7 @@ from .text_format import humanize_field_name, infer_axis_title, infer_series_lab
 
 DEFAULT_HEATMAP_COLORMAP = "viridis"
 DEFAULT_SMART_ENDPOINT_LABEL_FONT_SIZE = 20
-DEFAULT_SMART_MARK_LABEL_FONT_SIZE = 8
+DEFAULT_SMART_MARK_LABEL_FONT_SIZE = 16
 DEFAULT_SMART_LINE_WIDTH = 2.5
 
 _ISO_DATETIME_PATTERN = re.compile(
@@ -128,6 +128,7 @@ def resolve_visual_defaults(
             group_sizes=group_sizes if sum(group_sizes) == len(y_series_actual) else None,
         )
     legend_layout = _legend_layout_defaults(
+        grouped_columns=context.raw_chart_type in {"column", "c"} and context.series_count > 1,
         visible=bool(legend_visible["value"]),
         series_count=context.series_count,
         labels=series_labels,
@@ -255,7 +256,12 @@ def resolve_visual_defaults(
         # Columns are centered at the X value. Leave space for both outer half-bars.
         is_column = context.raw_chart_type in {"column", "c"}
         half_width = x_span / (2 * max(context.x_unique_count - 1, 1)) if is_column else 0
-        anchor_x_zero = not is_column and 0 <= x_min <= max(x_span * 0.05, 1e-12)
+        # Scatter symbols and their labels need clearance at the left axis.
+        anchor_x_zero = (
+            not is_column
+            and context.chart_type != "scatter"
+            and 0 <= x_min <= max(x_span * 0.05, 1e-12)
+        )
         x_scale = nice_numeric_scale(
             x_min - half_width,
             x_upper + half_width,
@@ -332,6 +338,26 @@ def resolve_visual_defaults(
             *([_data_label_numeric_format(y_series_actual[y_split:])] if y2_names_actual else []),
         ],
     )
+    if decision_value(data_labels, "show") and _labels_overlap(
+        context,
+        x_values,
+        y_series_actual,
+        y_scale,
+        y_split,
+        y2_scale,
+        decision_value(data_labels, "scope"),
+    ):
+        reason = "automatic_labels_would_overlap"
+        for key, value in (
+            ("show", False),
+            ("scope", "none"),
+            ("position", None),
+            ("font_size", None),
+            ("value_source", None),
+            ("layer_series_counts", []),
+            ("layer_formats", []),
+        ):
+            data_labels[key] = _decision(value, reason)
     if decision_value(data_labels, "show"):
         label_position = decision_value(data_labels, "position")
         if label_position == "right":
@@ -962,6 +988,52 @@ def _resolve_transparency_default(
     return density_default
 
 
+def _labels_overlap(
+    context: VisualContext,
+    x_values: Any,
+    series: list[Any],
+    y_scale: dict[str, Any] | None,
+    y_split: int,
+    y2_scale: dict[str, Any] | None,
+    scope: str,
+) -> bool:
+    """Estimate clearance in plot fractions for small automatic label sets."""
+    if not series or not y_scale:
+        return False
+    span = float(y_scale["to"]) - float(y_scale["from"])
+    if span <= 0:
+        return False
+    try:
+        if scope == "end" and len(series) > 1:
+            # Dual axes have different units. Compare positions on the page.
+            ends = []
+            for i, values in enumerate(series):
+                scale = y_scale if i < y_split else y2_scale
+                if not scale or not len(values):
+                    continue
+                low = float(scale["from"])
+                height = float(scale["to"]) - low
+                end = float(np.asarray(values).reshape(-1)[-1])
+                if height > 0 and np.isfinite(end):
+                    ends.append((end - low) / height)
+            return bool(np.any(np.diff(np.sort(ends)) < 0.065))
+        if context.chart_type == "scatter" and scope == "all":
+            x = np.asarray(x_values, dtype=float).reshape(-1)
+            y = np.asarray(series[0], dtype=float).reshape(-1)
+            if len(x) != len(y) or len(x) > 8:
+                return False
+            valid = np.isfinite(x) & np.isfinite(y)
+            x, y = x[valid], y[valid]
+            if x.size < 2:
+                return False
+            dx = np.abs(x[:, None] - x)
+            dy = np.abs(y[:, None] - y)
+            return bool(np.triu((dx <= 0.1 * np.ptp(x)) & (dy < 0.065 * span), 1).any())
+    except (ValueError, TypeError, IndexError, KeyError):
+        return False
+    return False
+
+
 def _data_label_defaults(
     context: VisualContext,
     *,
@@ -1176,11 +1248,12 @@ def _legend_layout_defaults(
     series_count: int,
     labels: list[str],
     placement: dict[str, Any] | None = None,
+    grouped_columns: bool = False,
 ) -> dict[str, dict[str, Any]]:
     lengths = [len(label) for label in labels]
     longest = max(lengths, default=0)
     total = sum(lengths)
-    fallback_outside = series_count >= 7 or longest > 24 or total > 90
+    fallback_outside = grouped_columns or series_count >= 7 or longest > 24 or total > 90
     placement_assessed = bool(placement and placement["assessed"])
     if placement is not None and placement_assessed:
         needs_outside = not placement["has_safe_inside"]
@@ -1192,6 +1265,8 @@ def _legend_layout_defaults(
         if placement_assessed
         else "legend_size_exceeds_safe_plot_overlay"
     )
+    if grouped_columns:
+        occupancy_reason = "keep_legend_clear_of_grouped_columns"
     placement_fields = {
         "inside_candidate": _decision(
             placement["position"] if placement is not None else None,
