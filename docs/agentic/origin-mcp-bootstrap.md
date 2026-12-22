@@ -81,6 +81,7 @@ If registration is unavailable, run this in Origin's Python Console:
 ```python
 import os, runpy
 from pathlib import Path
+
 app = Path(os.environ["LOCALAPPDATA"]) / "OriginLab/Apps/Origin MCP Bridge Start"
 runpy.run_path(str(app / "start_bridge.py"), run_name="__main__")
 ```
