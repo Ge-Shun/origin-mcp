@@ -107,7 +107,7 @@ class PlotTableRequest(TableImportRequest):
     @classmethod
     def preserve_explicit_template(cls, data: Any) -> Any:
         if isinstance(data, dict) and data.get("template") and "style_mode" not in data:
-            return {**data, "style_mode": "origin_default"}
+            return {**data, "style_mode": "template"}
         return data
 
     x_col: str | int | None = Field(
@@ -336,6 +336,7 @@ class FigureMeta(BaseModel):
 
 
 class FigureRuntimeSpec(BaseModel):
+    on_conflict: Literal["error", "create_new", "replace"] = "error"
     show_origin: bool = Field(default=True, description="Whether Origin should be visible.")
     new_project: bool = Field(default=False, description="Start a fresh Origin project first.")
     save_project: bool = Field(default=False, description="Save the Origin project after export.")
@@ -547,7 +548,7 @@ class FigureStyleSpec(BaseModel):
     @classmethod
     def preserve_explicit_template(cls, data: Any) -> Any:
         if isinstance(data, dict) and data.get("template") and "theme" not in data:
-            return {**data, "theme": "origin_default"}
+            return {**data, "theme": "template"}
         return data
 
     template: str | None = None
@@ -567,6 +568,27 @@ class FigureExportFormatSpec(BaseModel):
 
 
 class FigureExportSpec(BaseModel):
+    output_profile: (
+        Literal["single", "double", "journal_single_column", "journal_double_column"] | None
+    ) = None
+    dpi: Literal[300, 600, 1200] | None = None
+
+    @model_validator(mode="after")
+    def validate_journal_export(self) -> FigureExportSpec:
+        if self.dpi is not None and not self.output_profile:
+            raise ValueError("dpi requires output_profile")
+        if self.output_profile:
+            if isinstance(self.png, FigureExportFormatSpec):
+                if (
+                    self.png.width_px
+                    or not self.png.enabled
+                    or (self.png.path and self.png.path.suffix.lower() != ".png")
+                ):
+                    raise ValueError("Journal export requires an enabled PNG without width_px")
+            elif not self.png:
+                raise ValueError("Journal export requires png=true")
+        return self
+
     dir_figures: Path | None = None
     dir_opju: Path | None = None
     png: FigureExportFormatSpec | bool | None = None

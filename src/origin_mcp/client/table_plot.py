@@ -8,7 +8,7 @@ import numpy as np
 
 from .. import template_library
 from ..errors import OriginMcpError, OriginOperationError
-from ..nature_style_profiles import default_plot_style
+from ..nature_style_profiles import default_plot_style, resolve_nature_style_profile
 from ..text_format import humanize_field_name
 from ..visual_defaults import (
     automatic_histogram_bin_width,
@@ -47,6 +47,92 @@ class _TablePlotMixin(_OriginClientBase):
     resolution, _plot_command) that other plotting flows reach via MRO.
     """
 
+    def _plot_target(
+        self,
+        name: str | None,
+        policy: str,
+        profile: str | None,
+        dpi: int | None,
+        path: Path | None,
+    ) -> tuple[str | None, dict[str, Any]]:
+        if policy not in {"error", "replace", "create_new"}:
+            raise OriginOperationError("on_conflict must be error, create_new or replace.")
+        if profile is not None or dpi is not None:
+            if not resolve_nature_style_profile(profile).target_width_mm:
+                raise OriginOperationError("Journal output requires a single or double profile.")
+            if dpi is not None and dpi not in (300, 600, 1200):
+                raise OriginOperationError("Journal PNG dpi must be 300, 600 or 1200.")
+            if path is not None and Path(path).suffix.lower() != ".png":
+                raise OriginOperationError("Journal export requires a PNG path.")
+        decision = {"requested_name": name, "on_conflict": policy, "reused": False}
+        if not name:
+            return name, decision
+        name = self._safe_graph_name(name)
+        candidate = name
+        suffix = 2
+        while True:
+            try:
+                self._find_or_active_graph(candidate)
+            except OriginOperationError as exc:
+                if exc.error_code != "graph_not_found":
+                    raise
+                return candidate, decision
+            if policy == "error":
+                raise OriginOperationError(
+                    f"Graph {name!r} exists. Choose on_conflict='create_new' or 'replace'.",
+                    error_code="graph_already_exists",
+                )
+            if policy == "replace":
+                decision["reused"] = True
+                return self._graph_aliases.get(name, name), decision
+            if suffix > 1000:
+                raise OriginOperationError("Choose a different graph name.")
+            candidate = f"{name}_{suffix}"
+            suffix += 1
+
+    def _style_table_graph(
+        self,
+        defaults: dict[str, Any],
+        kwargs: dict[str, Any],
+        profile: str | None,
+        role: str | list[str] | None,
+    ) -> None:
+        if profile:
+            kwargs["output_profile"] = profile
+        if role:
+            kwargs["palette_role"] = role
+        result = self.apply_nature_style(**kwargs)
+        if result:
+            defaults["applied_style"] = {
+                key: result[key]
+                for key in (
+                    "palette_name",
+                    "palette_role",
+                    "auto_palette",
+                    "output_profile",
+                    "resolved_style",
+                    "estimated_print_pt",
+                    "styled_plots",
+                    "style",
+                )
+                if key in result
+            }
+            if result.get("palette_name"):
+                defaults["palette_name"]["requested"] = defaults["palette_name"]["value"]
+                defaults["palette_name"]["value"] = result["palette_name"]
+            if profile and result.get("estimated_print_pt"):
+                for key in ("symbol_size", "line_width"):
+                    defaults["marks"][key]["value"] = result["resolved_style"][key]
+
+    def _table_export(
+        self, path: Path, name: str, profile: str | None, dpi: int | None, defaults: dict[str, Any]
+    ) -> str:
+        if profile:
+            result = self.export_graph(path, graph_name=name, output_profile=profile, dpi=dpi)
+            defaults["export"] = result
+            return str(result["path"])
+        return str(self._export_plot_command_graph(path, name)["path"])
+
     def plot_csv(
         self,
         path: Path,
@@ -60,6 +146,10 @@ class _TablePlotMixin(_OriginClientBase):
         style_mode: str | None = None,
         palette_name: str | None = None,
         export_path: Path | None = None,
+        on_conflict: str = "error",
+        output_profile: str | None = None,
+        dpi: int | None = None,
+        palette_role: str | list[str] | None = None,
     ) -> tuple[WorksheetRef, GraphRef]:
         return self.plot_table(
             path=path,
@@ -73,6 +163,10 @@ class _TablePlotMixin(_OriginClientBase):
             style_mode=style_mode,
             palette_name=palette_name,
             export_path=export_path,
+            on_conflict=on_conflict,
+            output_profile=output_profile,
+            dpi=dpi,
+            palette_role=palette_role,
         )
 
     def plot_table(
@@ -103,6 +197,10 @@ class _TablePlotMixin(_OriginClientBase):
         palette_name: str | None = None,
         histogram_bin_width: float | str | None = None,
         export_path: Path | None = None,
+        on_conflict: str = "error",
+        output_profile: str | None = None,
+        dpi: int | None = None,
+        palette_role: str | list[str] | None = None,
     ) -> tuple[WorksheetRef, GraphRef]:
         path = self._normalize_user_path(path)
         self._validate_file(path)
@@ -140,9 +238,16 @@ class _TablePlotMixin(_OriginClientBase):
         style_mode_actual = self._normalize_style_mode(style_mode or default_plot_style(template))
         if palette_name is not None:
             self._normalize_palette_name(palette_name)
+        requested_name = graph_name
+        graph_name, target = self._plot_target(
+            graph_name, on_conflict, output_profile, dpi, export_path
+        )
         actual_book_name = book_name or (
             self._safe_filename(f"{graph_name}_Data") if graph_name else None
         )
+        if requested_name and graph_name != requested_name and on_conflict == "create_new":
+            actual_book_name = None
+            sheet_name = None
         wks = self._new_sheet(book_name=actual_book_name, sheet_name=sheet_name)
         wks.from_df(df)
 
@@ -164,6 +269,7 @@ class _TablePlotMixin(_OriginClientBase):
             y_label=y_label,
         )
         show_legend_actual = bool(decision_value(visual_defaults, "legend", "show"))
+        visual_defaults["target"] = target
         graph_template = self._resolve_graph_template(kind=kind, template=template)
         graph = self._new_graph(kind=kind, graph_name=graph_name, template=graph_template)
         layer = graph[0] if hasattr(graph, "__getitem__") else graph
@@ -193,14 +299,51 @@ class _TablePlotMixin(_OriginClientBase):
         )
 
         actual_graph_name = self._object_name(graph, default=graph_name or "Graph")
-        if len(y_names) > 1 and (
-            kind in {"column", "c"}
-            or (
-                style_mode_actual == "origin_default" and kind in {"line", "scatter", "line_symbol"}
+        if (
+            style_mode_actual != "template"
+            and len(y_names) > 1
+            and (
+                kind in {"column", "c"}
+                or (
+                    style_mode_actual == "origin_default"
+                    and kind in {"line", "scatter", "line_symbol"}
+                )
             )
         ):
             self._group_layer_plots(layer, graph_name=actual_graph_name, layer_index=0)
 
+        if style_mode_actual == "template":
+            self._remember_graph_alias(graph_name, actual_graph_name)
+            if title:
+                self._set_page_long_name(graph, title)
+            for axis, label in (("x", x_label), ("y", y_label)):
+                if label:
+                    layer.axis(axis).title = self._label_text(label)
+            if show_legend is not None:
+                self._set_legend(layer, show_legend)
+            if palette_name:
+                visual_defaults["series_palette"] = self._apply_series_palette(
+                    [layer], palette_name
+                )
+            exported = (
+                self._table_export(
+                    export_path, actual_graph_name, output_profile, dpi, visual_defaults
+                )
+                if export_path
+                else None
+            )
+            return self._worksheet_ref(wks, columns=columns, rows=len(df)), GraphRef(
+                graph_name=actual_graph_name,
+                export_path=exported,
+                template=graph_template,
+                style_mode=style_mode_actual,
+                requested_graph_name=requested_name,
+                visual_defaults={
+                    "target": target,
+                    "mode": "template",
+                    "series_palette": visual_defaults.get("series_palette"),
+                },
+            )
         self.format_graph(
             graph=graph,
             title=title,
@@ -218,7 +361,7 @@ class _TablePlotMixin(_OriginClientBase):
                 "palette_name": decision_value(visual_defaults, "palette_name"),
                 "transparency": decision_value(visual_defaults, "marks", "transparency"),
             }
-            self.apply_nature_style(**style_kwargs)
+            self._style_table_graph(visual_defaults, style_kwargs, output_profile, palette_role)
         elif palette_name and kind in {"line", "line_symbol", "scatter", "column"}:
             visual_defaults["series_palette"] = self._apply_series_palette([layer], palette_name)
         if kind == "histogram":
@@ -242,9 +385,11 @@ class _TablePlotMixin(_OriginClientBase):
             graph_name=actual_graph_name,
             defaults=visual_defaults,
         )
-        exported: str | None = None
+        exported = None
         if export_path is not None:
-            exported = self._export_plot_command_graph(export_path, actual_graph_name)["path"]
+            exported = self._table_export(
+                export_path, actual_graph_name, output_profile, dpi, visual_defaults
+            )
 
         worksheet = self._worksheet_ref(wks, columns=columns, rows=len(df))
         return worksheet, GraphRef(
@@ -252,7 +397,7 @@ class _TablePlotMixin(_OriginClientBase):
             export_path=exported,
             template=graph_template,
             style_mode=style_mode_actual,
-            requested_graph_name=graph_name,
+            requested_graph_name=requested_name,
             display_name=self._object_long_name(graph, default=graph_name),
             visual_defaults=visual_defaults,
         )
@@ -293,6 +438,10 @@ class _TablePlotMixin(_OriginClientBase):
         style_mode: str | None = None,
         palette_name: str | None = None,
         export_path: Path | None = None,
+        on_conflict: str = "error",
+        output_profile: str | None = None,
+        dpi: int | None = None,
+        palette_role: str | list[str] | None = None,
     ) -> tuple[WorksheetRef, GraphRef]:
         if not y1_cols or not y2_cols:
             raise OriginOperationError(
@@ -343,11 +492,19 @@ class _TablePlotMixin(_OriginClientBase):
         )
         show_legend_actual = bool(decision_value(visual_defaults, "legend", "show"))
 
+        requested_name = graph_name
+        graph_name, target = self._plot_target(
+            graph_name, on_conflict, output_profile, dpi, export_path
+        )
         actual_book_name = book_name or (
             self._safe_filename(f"{graph_name}_Data") if graph_name else None
         )
+        if requested_name and graph_name != requested_name and on_conflict == "create_new":
+            actual_book_name = None
+            sheet_name = None
         wks = self._new_sheet(book_name=actual_book_name, sheet_name=sheet_name)
         wks.from_df(df)
+        visual_defaults["target"] = target
 
         # The built-in "doubleY" template makes layer 2 share layer 1's X axis
         # and draw its own Y axis on the right, so we just add each side's plots
@@ -368,55 +525,77 @@ class _TablePlotMixin(_OriginClientBase):
         )
 
         actual_graph_name = self._object_name(graph, default=graph_name or "Graph")
-        layer_left.axis("x").title = self._label_text(
-            decision_value(visual_defaults, "axes", "x_title")
-        )
-        layer_left.axis("y").title = self._label_text(
-            decision_value(visual_defaults, "axes", "y_title")
-        )
-        layer_right.axis("y").title = self._label_text(
-            decision_value(visual_defaults, "axes", "y2_title")
-        )
+        if style_mode_actual == "template":
+            for axis, text in (
+                (layer_left.axis("x"), x_label),
+                (layer_left.axis("y"), y1_label),
+                (layer_right.axis("y"), y2_label),
+            ):
+                if text:
+                    axis.title = self._label_text(text)
+            if show_legend is not None:
+                self._set_legend(layer_left, show_legend)
+        else:
+            layer_left.axis("x").title = self._label_text(
+                decision_value(visual_defaults, "axes", "x_title")
+            )
+            layer_left.axis("y").title = self._label_text(
+                decision_value(visual_defaults, "axes", "y_title")
+            )
+            layer_right.axis("y").title = self._label_text(
+                decision_value(visual_defaults, "axes", "y2_title")
+            )
         if title:
             self._set_page_long_name(graph, title, force_labtalk=graph_name is not None)
-        self._rescale(layer_left)
-        self._rescale(layer_right)
+        if style_mode_actual != "template":
+            self._rescale(layer_left)
+            self._rescale(layer_right)
         self._remember_graph_alias(graph_name, actual_graph_name)
         if style_mode_actual == "nature":
-            self.apply_nature_style(
-                graph_name=actual_graph_name,
-                chart_type=plot_type,
-                show_legend=show_legend_actual,
-                palette_name=decision_value(visual_defaults, "palette_name"),
-                transparency=decision_value(visual_defaults, "marks", "transparency"),
+            self._style_table_graph(
+                visual_defaults,
+                dict(
+                    graph_name=actual_graph_name,
+                    chart_type=plot_type,
+                    show_legend=show_legend_actual,
+                    palette_name=decision_value(visual_defaults, "palette_name"),
+                    transparency=decision_value(visual_defaults, "marks", "transparency"),
+                ),
+                output_profile,
+                palette_role,
             )
         elif palette_name:
             visual_defaults["series_palette"] = self._apply_series_palette(
                 [layer_left, layer_right], palette_name
             )
-        try:
-            self.format_graph(
+        if style_mode_actual != "template":
+            try:
+                self.format_graph(
+                    graph_name=actual_graph_name,
+                    show_legend=show_legend_actual,
+                    rescale=False,
+                )
+            except OriginMcpError:
+                pass
+            visual_defaults["applied"] = self._apply_smart_visual_defaults(
                 graph_name=actual_graph_name,
-                show_legend=show_legend_actual,
-                rescale=False,
+                defaults=visual_defaults,
+                mark_layer_indexes=(0, 1),
             )
-        except OriginMcpError:
-            pass
-        visual_defaults["applied"] = self._apply_smart_visual_defaults(
-            graph_name=actual_graph_name,
-            defaults=visual_defaults,
-            mark_layer_indexes=(0, 1),
-        )
-        visual_defaults["applied"]["dual_y_titles"] = self._sync_dual_y_axis_titles(
-            graph_name=actual_graph_name,
-            left_title=decision_value(visual_defaults, "axes", "y_title"),
-            right_title=decision_value(visual_defaults, "axes", "y2_title"),
-            style_mode=style_mode_actual,
-        )
+            visual_defaults["applied"]["dual_y_titles"] = self._sync_dual_y_axis_titles(
+                graph_name=actual_graph_name,
+                left_title=decision_value(visual_defaults, "axes", "y_title"),
+                right_title=decision_value(visual_defaults, "axes", "y2_title"),
+                style_mode=style_mode_actual,
+            )
 
+        else:
+            visual_defaults = {"mode": "template", "target": target}
         exported: str | None = None
         if export_path is not None:
-            exported = self._export_plot_command_graph(export_path, actual_graph_name)["path"]
+            exported = self._table_export(
+                export_path, actual_graph_name, output_profile, dpi, visual_defaults
+            )
 
         worksheet = self._worksheet_ref(wks, columns=columns, rows=len(df))
         return worksheet, GraphRef(
@@ -424,7 +603,7 @@ class _TablePlotMixin(_OriginClientBase):
             export_path=exported,
             template="doubleY",
             style_mode=style_mode_actual,
-            requested_graph_name=graph_name,
+            requested_graph_name=requested_name,
             display_name=self._object_long_name(graph, default=graph_name),
             visual_defaults=visual_defaults,
         )
@@ -491,6 +670,10 @@ class _TablePlotMixin(_OriginClientBase):
         colormap: str | None = None,
         histogram_bin_width: float | str | None = None,
         export_path: Path | None = None,
+        on_conflict: str = "error",
+        output_profile: str | None = None,
+        dpi: int | None = None,
+        palette_role: str | list[str] | None = None,
     ) -> tuple[WorksheetRef, GraphRef, dict[str, Any]]:
         path = self._normalize_user_path(path)
         self._validate_file(path)
@@ -509,7 +692,7 @@ class _TablePlotMixin(_OriginClientBase):
 
         columns = [str(col) for col in df.columns]
         selected = self._resolve_selected_columns(columns, selected_cols)
-        style_mode_actual = self._normalize_style_mode(style_mode or default_plot_style(template))
+        style_mode_actual = self._normalize_style_mode(style_mode or "origin_default")
         chart_type = self._nature_chart_type_for_plot_id(plot_type_id, template)
         axis_x_name, axis_y_names = self._plot_type_axis_fields(selected, plot_type_id)
         if axis_x_name in columns:
@@ -545,11 +728,27 @@ class _TablePlotMixin(_OriginClientBase):
             not isinstance(resolved_bin_width, (int, float)) or resolved_bin_width <= 0
         ):
             raise OriginOperationError("histogram_bin_width must be a positive number or 'auto'.")
+        requested_name = graph_name
+        if palette_name:
+            self._normalize_palette_name(palette_name)
+        command, range_option = self._table_plot_command_options(plot_type_id)
+        if not graph_name:
+            graph_name = self._safe_filename(f"{template}_{plot_type_id}")
+            on_conflict = "create_new"
+        graph_name, target = self._plot_target(
+            graph_name, on_conflict, output_profile, dpi, export_path
+        )
         actual_book_name = book_name or (
             self._safe_filename(f"{graph_name}_Data") if graph_name else None
         )
+        if target["reused"] and (command == "worksheet" or plot_type_id == 242):
+            raise OriginOperationError("This Origin route creates a new page. Use create_new.")
+        if requested_name and graph_name != requested_name and on_conflict == "create_new":
+            actual_book_name = None
+            sheet_name = None
         wks = self._new_sheet(book_name=actual_book_name, sheet_name=sheet_name)
         wks.from_df(df)
+        smart_defaults["target"] = target
         series_labels = decision_value(smart_defaults, "legend", "series_labels")
         self._set_worksheet_display_labels(
             wks,
@@ -575,11 +774,13 @@ class _TablePlotMixin(_OriginClientBase):
                 y_label=y_label,
                 style_mode=style_mode_actual,
                 palette_name=decision_value(smart_defaults, "palette_name"),
-                show_legend=show_legend_actual,
+                show_legend=show_legend if style_mode_actual == "template" else show_legend_actual,
                 smart_defaults=smart_defaults,
+                output_profile=output_profile,
+                dpi=dpi,
+                palette_role=palette_role,
                 export_path=export_path,
             )
-        command, range_option = self._table_plot_command_options(plot_type_id)
         if command == "plotxyz" or plot_type_id in {183, 184}:
             self._set_plotxyz_designations(wks, columns, selected, plot_type_id)
         data_range = self._worksheet_range_expr(wks, columns, selected)
@@ -644,13 +845,27 @@ class _TablePlotMixin(_OriginClientBase):
             actual_graph_name=graph_name_actual,
         )
         self._remember_graph_alias(graph_name, graph_name_actual)
+        if style_mode_actual == "template":
+            if palette_name:
+                self._apply_series_palette(
+                    self._graph_layers(self._find_or_active_graph(graph_name_actual)), palette_name
+                )
+            if title or x_label or y_label or show_legend is not None:
+                self.format_graph(
+                    graph_name=graph_name_actual,
+                    title=title,
+                    x_label=x_label,
+                    y_label=y_label,
+                    show_legend=show_legend,
+                    rescale=False,
+                )
         inferred_x_label = (
             decision_value(smart_defaults, "axes", "x_title") if axis_x_name else None
         )
         inferred_y_label = (
             decision_value(smart_defaults, "axes", "y_title") if axis_y_names else None
         )
-        if title or inferred_x_label or inferred_y_label:
+        if style_mode_actual != "template" and (title or inferred_x_label or inferred_y_label):
             try:
                 self.format_graph(
                     graph_name=graph_name_actual,
@@ -661,7 +876,8 @@ class _TablePlotMixin(_OriginClientBase):
                 )
             except OriginMcpError:
                 pass
-        self._suppress_graph_title_text(graph_name=graph_name_actual, title=title)
+        if style_mode_actual != "template":
+            self._suppress_graph_title_text(graph_name=graph_name_actual, title=title)
         if style_mode_actual == "nature":
             style_kwargs = {
                 "graph_name": graph_name_actual,
@@ -670,7 +886,7 @@ class _TablePlotMixin(_OriginClientBase):
                 "palette_name": decision_value(smart_defaults, "palette_name"),
                 "transparency": decision_value(smart_defaults, "marks", "transparency"),
             }
-            self.apply_nature_style(**style_kwargs)
+            self._style_table_graph(smart_defaults, style_kwargs, output_profile, palette_role)
         visual_defaults: dict[str, Any] = {"smart": smart_defaults}
         if colormap is not None:
             visual_defaults["colormap"] = self.set_plot_style(
@@ -686,21 +902,27 @@ class _TablePlotMixin(_OriginClientBase):
             # custom width changes the counts and therefore requires a second
             # rescale before export.
             self.format_graph(graph_name=graph_name_actual, rescale=True)
-        try:
-            self.format_graph(
+        if style_mode_actual != "template":
+            try:
+                self.format_graph(
+                    graph_name=graph_name_actual,
+                    show_legend=show_legend_actual,
+                    rescale=False,
+                )
+            except OriginMcpError:
+                pass
+            smart_defaults["applied"] = self._apply_smart_visual_defaults(
                 graph_name=graph_name_actual,
-                show_legend=show_legend_actual,
-                rescale=False,
+                defaults=smart_defaults,
             )
-        except OriginMcpError:
-            pass
-        smart_defaults["applied"] = self._apply_smart_visual_defaults(
-            graph_name=graph_name_actual,
-            defaults=smart_defaults,
-        )
+        else:
+            smart_defaults = {"target": target, "mode": "template"}
+            visual_defaults["smart"] = smart_defaults
         exported = None
         if export_path is not None:
-            exported = self._export_plot_command_graph(export_path, graph_name_actual)["path"]
+            exported = self._table_export(
+                export_path, graph_name_actual, output_profile, dpi, smart_defaults
+            )
         worksheet = self._worksheet_ref(wks, columns=columns, rows=len(df))
         return (
             worksheet,
@@ -709,7 +931,7 @@ class _TablePlotMixin(_OriginClientBase):
                 export_path=exported,
                 template=template,
                 style_mode=style_mode_actual,
-                requested_graph_name=graph_name,
+                requested_graph_name=requested_name,
                 display_name=self._graph_display_name(
                     graph_name_actual,
                     default=title or graph_name,
@@ -742,8 +964,11 @@ class _TablePlotMixin(_OriginClientBase):
         y_label: str | None,
         style_mode: str,
         palette_name: str | None,
-        show_legend: bool,
+        show_legend: bool | None,
         smart_defaults: dict[str, Any],
+        output_profile: str | None,
+        dpi: int | None,
+        palette_role: str | list[str] | None,
         export_path: Path | None,
     ) -> tuple[WorksheetRef, GraphRef, dict[str, Any]]:
         """Grid scattered XYZ worksheet data into a matrix and plot a 3D
@@ -781,11 +1006,12 @@ class _TablePlotMixin(_OriginClientBase):
                     title=title,
                     x_label=x_label,
                     y_label=y_label,
-                    rescale=True,
+                    rescale=style_mode != "template",
                 )
             except OriginOperationError:
                 pass
-        self._suppress_graph_title_text(graph_name=graph_name_actual, title=title)
+        if style_mode != "template":
+            self._suppress_graph_title_text(graph_name=graph_name_actual, title=title)
         style_mode_actual = self._normalize_style_mode(style_mode)
         if style_mode_actual == "nature":
             style_kwargs: dict[str, Any] = {
@@ -795,7 +1021,7 @@ class _TablePlotMixin(_OriginClientBase):
                 "palette_name": palette_name,
                 "transparency": decision_value(smart_defaults, "marks", "transparency"),
             }
-            self.apply_nature_style(**style_kwargs)
+            self._style_table_graph(smart_defaults, style_kwargs, output_profile, palette_role)
         try:
             self.format_graph(
                 graph_name=graph_name_actual,
@@ -804,13 +1030,17 @@ class _TablePlotMixin(_OriginClientBase):
             )
         except OriginMcpError:
             pass
-        smart_defaults["applied"] = self._apply_smart_visual_defaults(
-            graph_name=graph_name_actual,
-            defaults=smart_defaults,
-        )
+        if style_mode_actual != "template":
+            smart_defaults["applied"] = self._apply_smart_visual_defaults(
+                graph_name=graph_name_actual, defaults=smart_defaults
+            )
+        else:
+            smart_defaults = {"target": smart_defaults["target"], "mode": "template"}
         exported = None
         if export_path is not None:
-            exported = self._export_plot_command_graph(export_path, graph_name_actual)["path"]
+            exported = self._table_export(
+                export_path, graph_name_actual, output_profile, dpi, smart_defaults
+            )
         worksheet = self._worksheet_ref(wks, columns=columns, rows=len(df))
         return (
             worksheet,

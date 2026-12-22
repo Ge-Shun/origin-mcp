@@ -13,14 +13,11 @@ from __future__ import annotations
 import colorsys
 import itertools
 import math
+from functools import lru_cache
 from typing import Any
 
 from .errors import OriginOperationError
 from .lcpmgh_palettes import (
-    LCMPGH_DEFAULT_NATURE_COLORS,
-    LCMPGH_LICENSE,
-    LCMPGH_SOURCE_URL,
-    LCMPGH_WEB_URL,
     lcpmgh_palette_records,
 )
 from .nature_style_profiles import configured_palette
@@ -58,31 +55,7 @@ def _rgb(hex_color: str) -> Rgb:
         raise OriginOperationError(f"Invalid palette color: {hex_color!r}.") from exc
 
 
-_PALETTES: dict[str, dict[str, Any]] = {
-    "nature": {
-        "display_name": "lcpmgh Nature Editorial",
-        "source_url": LCMPGH_SOURCE_URL,
-        "web_url": LCMPGH_WEB_URL,
-        "license": LCMPGH_LICENSE,
-        "family": "lcpmgh/colors",
-        "best_for": (
-            "Nature-style editorial scientific figures with balanced blue, red, "
-            "ochre, and teal contrast."
-        ),
-        "palette": list(LCMPGH_DEFAULT_NATURE_COLORS),
-        "semantic": {
-            "hero": "#27447C",
-            "secondary": "#4871B3",
-            "baseline": "#E73C36",
-            "negative": "#991F22",
-            "accent": "#B88640",
-            "warning": "#B88640",
-            "positive": "#168676",
-            "neutral": "#6B6B6B",
-            "background": "#F4F3EE",
-        },
-    },
-}
+_PALETTES: dict[str, dict[str, Any]] = {}
 
 
 def _semantic_from_palette(colors: list[str]) -> dict[str, str]:
@@ -122,17 +95,18 @@ for _record in lcpmgh_palette_records():
     }
 
 _PALETTE_ALIASES = {
-    "default": "nature",
-    "origin_mcp": "nature",
-    "lcpmgh": "nature",
-    "lcpmgh_nature": "nature",
-    "nature_lcpmgh": "nature",
+    "nature": "lcpmgh_auto",
+    "default": "lcpmgh_auto",
+    "origin_mcp": "lcpmgh_auto",
+    "lcpmgh": "lcpmgh_auto",
+    "lcpmgh_nature": "lcpmgh_auto",
+    "nature_lcpmgh": "lcpmgh_auto",
 }
 
 _AUTO_PALETTE_NAMES = {"lcpmgh_auto"}
 
 
-def normalize_palette_name(palette_name: str | None = None, *, default: str = "nature") -> str:
+def normalize_palette_name(palette_name: str | None = None, *, default: str = "lcpmgh_auto") -> str:
     value = palette_name or configured_palette() or default
     normalized = str(value).strip().lower().replace(" ", "_").replace("-", "_")
     normalized = _PALETTE_ALIASES.get(normalized, normalized)
@@ -184,7 +158,7 @@ def palette_catalog(
     family_normalized = family.strip().lower() if family else None
     selected_name = normalize_palette_name(palette_name) if palette_name else None
     if selected_name in _AUTO_PALETTE_NAMES:
-        selected_name = None
+        selected_name, _ = select_palette_for_count(colors_count or 2)
     for name, palette in _PALETTES.items():
         count = _palette_colors_count(palette)
         palette_family = str(palette.get("family") or "").lower()
@@ -207,7 +181,7 @@ def palette_catalog(
 def named_palette(palette_name: str | None = None) -> list[Rgb]:
     normalized = normalize_palette_name(palette_name)
     if normalized in _AUTO_PALETTE_NAMES:
-        normalized = "nature"
+        normalized, _ = select_palette_for_count(2)
     palette = _PALETTES[normalized]
     return [_rgb(color) for color in palette["palette"]]
 
@@ -215,7 +189,7 @@ def named_palette(palette_name: str | None = None) -> list[Rgb]:
 def named_semantic_palette(palette_name: str | None = None) -> dict[str, Rgb]:
     normalized = normalize_palette_name(palette_name)
     if normalized in _AUTO_PALETTE_NAMES:
-        normalized = "nature"
+        normalized, _ = select_palette_for_count(2)
     palette = _PALETTES[normalized]
     return {role: _rgb(color) for role, color in palette["semantic"].items()}
 
@@ -225,12 +199,11 @@ def named_acceptable_palette(palette_name: str | None = None) -> set[Rgb]:
 
 
 def select_palette_for_count(plot_count: int) -> tuple[str, dict[str, Any]]:
-    if plot_count <= 1:
-        target = 2
-    elif plot_count > 16:
-        target = 16
-    else:
-        target = plot_count
+    return _select_palette(max(2, min(16, plot_count)))
+
+
+@lru_cache(maxsize=15)
+def _select_palette(target: int) -> tuple[str, dict[str, Any]]:
     matches = [
         (name, palette)
         for name, palette in _PALETTES.items()

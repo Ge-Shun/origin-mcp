@@ -35,6 +35,9 @@ def origin_plot_line(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Import table data and create a line graph."""
 
@@ -91,6 +94,9 @@ def origin_plot_scatter(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Import table data and create a scatter graph."""
 
@@ -147,6 +153,9 @@ def origin_plot_line_symbol(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Import table data and create a line+symbol graph."""
 
@@ -203,6 +212,9 @@ def origin_plot_column(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Import table data and create a column/bar-style graph."""
 
@@ -258,6 +270,9 @@ def origin_plot_contour(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Import XYZ table data and create a contour graph."""
 
@@ -313,6 +328,9 @@ def origin_plot_errorbar(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Import table data and create a line+symbol plot with error bars."""
 
@@ -368,6 +386,9 @@ def origin_plot_histogram(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Import table data and create a histogram graph."""
 
@@ -392,6 +413,9 @@ def origin_plot_histogram(
             y_label=y_label,
             show_legend=show_legend,
             style_mode=style_mode or default_plot_style(template),
+            on_conflict=on_conflict,
+            output_profile=output_profile,
+            dpi=dpi,
             palette_name=palette_name,
             histogram_bin_width=(
                 bin_width if bin_width is not None else ("auto" if template is None else None)
@@ -426,6 +450,9 @@ def origin_plot_box(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Import table data and create a box plot."""
 
@@ -449,6 +476,9 @@ def origin_plot_box(
         y_label=y_label,
         show_legend=show_legend,
         style_mode=style_mode or default_plot_style(template),
+        on_conflict=on_conflict,
+        output_profile=output_profile,
+        dpi=dpi,
         palette_name=palette_name,
         export_path=export_path,
     )
@@ -480,6 +510,9 @@ def origin_plot_heatmap(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Import XYZ table data and create a heatmap graph."""
 
@@ -503,6 +536,9 @@ def origin_plot_heatmap(
         y_label=y_label,
         show_legend=show_legend,
         style_mode=style_mode or default_plot_style(template),
+        on_conflict=on_conflict,
+        output_profile=output_profile,
+        dpi=dpi,
         palette_name=palette_name,
         colormap=colormap or ("viridis" if template is None else None),
         export_path=export_path,
@@ -534,6 +570,9 @@ def origin_plot_3d_scatter(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Import XYZ table data and create a 3D scatter graph."""
 
@@ -557,6 +596,9 @@ def origin_plot_3d_scatter(
         y_label=y_label,
         show_legend=show_legend,
         style_mode=style_mode or default_plot_style(template),
+        on_conflict=on_conflict,
+        output_profile=output_profile,
+        dpi=dpi,
         palette_name=palette_name,
         export_path=export_path,
     )
@@ -586,6 +628,9 @@ def origin_plot_3d_surface(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Import XYZ table data and create a 3D surface graph."""
 
@@ -609,6 +654,9 @@ def origin_plot_3d_surface(
         y_label=y_label,
         show_legend=show_legend,
         style_mode=style_mode or default_plot_style(template),
+        on_conflict=on_conflict,
+        output_profile=output_profile,
+        dpi=dpi,
         palette_name=palette_name,
         export_path=export_path,
     )
@@ -637,6 +685,9 @@ def origin_plot_polar(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Import table data and create a polar graph."""
 
@@ -661,6 +712,9 @@ def origin_plot_polar(
         y_label=y_label,
         show_legend=show_legend,
         style_mode=style_mode or default_plot_style(template),
+        on_conflict=on_conflict,
+        output_profile=output_profile,
+        dpi=dpi,
         palette_name=palette_name,
         export_path=export_path,
     )
@@ -689,6 +743,9 @@ def origin_plot_table_id(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Create a graph from table data using an Origin Plot Type ID and template."""
 
@@ -712,6 +769,9 @@ def origin_plot_table_id(
         y_label=y_label,
         show_legend=show_legend,
         style_mode=style_mode or default_plot_style(template),
+        on_conflict=on_conflict,
+        output_profile=output_profile,
+        dpi=dpi,
         palette_name=palette_name,
         export_path=export_path,
     )
@@ -742,6 +802,9 @@ def origin_plot_dual_y(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Import table data and create a double-Y (two Y axes) graph.
 
@@ -773,6 +836,9 @@ def origin_plot_dual_y(
             plot_type=plot_type,
             show_legend=show_legend,
             style_mode=style_mode or default_plot_style(),
+            on_conflict=on_conflict,
+            output_profile=output_profile,
+            dpi=dpi,
             palette_name=palette_name,
             export_path=Path(export_path) if export_path else None,
         )

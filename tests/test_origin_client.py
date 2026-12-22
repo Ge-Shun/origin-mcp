@@ -1610,6 +1610,7 @@ def test_plot_table_reuses_named_graph_and_stable_data_sheet(
 
     worksheet, graph_ref = client.plot_table(
         style_mode="origin_default",
+        on_conflict="replace",
         path=path,
         kind="line",
         graph_name="NamedLine",
@@ -2040,6 +2041,7 @@ def test_plot_table_exports_by_graph_name(
     export_path = tmp_path / "line.png"
     path.write_text("x,y\n0,1\n", encoding="utf-8")
     client = OriginClient()
+    client._op = SimpleNamespace()
     wks = FakeWorksheet()
     graph = FakeGraph(FakeLayer())
     export_calls = []
@@ -2165,7 +2167,7 @@ def test_apply_nature_style_updates_plots(monkeypatch: pytest.MonkeyPatch) -> No
     assert plot.line_width == 3.0
     assert plot.width == 3.0
     assert plot.symbol_size == 10.0
-    assert plot.color == (39, 68, 124)
+    assert plot.color == named_palette(result["palette_name"])[0]
     assert plot.transparency == 0
     assert "layer.x.label.font=font(Arial);" in scripts[-1]
     assert "layer.x.ticklabel.font=font(Arial);" in scripts[-1]
@@ -2335,8 +2337,7 @@ def test_apply_nature_style_uses_semantic_palette_roles(
 
     result = client.apply_nature_style("Graph1", palette_role="hero,baseline")
 
-    assert hero.color == (39, 68, 124)
-    assert baseline.color == (231, 60, 54)
+    assert [hero.color, baseline.color] == named_palette(result["palette_name"])[:2]
     assert result["applied_palette_roles"] == ["hero", "baseline"]
     assert result["diagnostics"]["checklist"][3]["name"] == "palette"
     assert result["diagnostics"]["checklist"][3]["passed"] is True
@@ -2354,7 +2355,7 @@ def test_apply_nature_style_continues_palette_across_layers(
 
     result = client.apply_nature_style("Graph1", palette_name="nature")
 
-    assert [plot.color for plot in plots] == named_palette("nature")[:4]
+    assert [plot.color for plot in plots] == named_palette(select_palette_for_count(4)[0])
     assert result["applied_palette_roles"] == [
         "category_1",
         "category_2",
@@ -2365,17 +2366,19 @@ def test_apply_nature_style_continues_palette_across_layers(
 
 def test_palette_catalog_exposes_lcpmgh_nature_source() -> None:
     catalog = palette_catalog()
+    assert "nature" not in catalog
+    selected = select_palette_for_count(2)[0]
 
-    assert catalog["nature"]["semantic_roles"]["hero"] == "#27447C"
-    assert catalog["nature"]["source_url"] == "https://github.com/lcpmgh/colors"
-    assert catalog["nature"]["accessibility"]["screening_status"] in {"pass", "review"}
-    assert catalog["nature"]["accessibility"]["min_oklab_distance"] > 0
-    assert set(catalog["nature"]["accessibility"]["cvd_simulations"]) == {
+    assert catalog[selected]["semantic_roles"]["hero"] == "#B22222"
+    assert catalog[selected]["source_url"] == "https://github.com/lcpmgh/colors"
+    assert catalog[selected]["accessibility"]["screening_status"] in {"pass", "review"}
+    assert catalog[selected]["accessibility"]["min_oklab_distance"] > 0
+    assert set(catalog[selected]["accessibility"]["cvd_simulations"]) == {
         "protanopia",
         "deuteranopia",
         "tritanopia",
     }
-    assert "colors" not in catalog["nature"]
+    assert "colors" not in catalog[selected]
     with pytest.raises(OriginOperationError):
         normalize_palette_name("nature_skill")
 
@@ -2518,10 +2521,9 @@ def test_apply_nature_style_uses_named_palette(
         palette_name="nature",
     )
 
-    assert hero.color == (39, 68, 124)
-    assert baseline.color == (231, 60, 54)
-    assert result["palette_name"] == "nature"
-    assert result["diagnostics"]["palette_name"] == "nature"
+    assert [hero.color, baseline.color] == named_palette(result["palette_name"])[:2]
+    assert result["palette_name"] == select_palette_for_count(2)[0]
+    assert result["diagnostics"]["palette_name"] == result["palette_name"]
     assert result["diagnostics"]["checklist"][3]["passed"] is True
 
 
@@ -2604,7 +2606,7 @@ def test_diagnose_graph_reports_semantic_palette_mismatch(
 
     result = client.diagnose_graph("Graph1", style="nature", palette_role="positive")
 
-    assert result["issues"][0]["code"] == "semantic_palette_mismatch"
+    assert "semantic_palette_mismatch" in {item["code"] for item in result["issues"]}
     assert result["checklist"][3]["passed"] is False
 
 
@@ -2853,7 +2855,7 @@ def test_plot_chart_atlas_uses_nature_for_initial_visual_defaults(
     graph = GraphRef(
         "AtlasGraph",
         template="scatter",
-        style_mode="origin_default",
+        style_mode="nature",
         visual_defaults={"marks": {"transparency": {"value": 55.0}}},
     )
     calls = {}
@@ -2880,8 +2882,8 @@ def test_plot_chart_atlas_uses_nature_for_initial_visual_defaults(
     )
 
     assert calls["plot_table"]["style_mode"] == "nature"
-    assert calls["style"]["palette_role"] == "hero"
-    assert calls["style"]["transparency"] == 55.0
+    assert calls["plot_table"]["palette_role"] == "hero"
+    assert "style" not in calls
     assert result["graph"]["style_mode"] == "nature"
     assert result["graph"]["visual_defaults"] == graph.visual_defaults
 
@@ -3137,6 +3139,7 @@ def test_plot_table_by_id_builds_labtalk_command(
     path = tmp_path / "data.csv"
     path.write_text("x,y,size\n0,1,3\n", encoding="utf-8")
     client = OriginClient()
+    client._op = SimpleNamespace()
     wks = FakeWorksheet()
     scripts = []
     monkeypatch.setattr(client, "_new_sheet", lambda **_kwargs: wks)
@@ -3168,6 +3171,7 @@ def test_plot_table_by_id_applies_requested_visual_defaults_before_export(
     path = tmp_path / "data.csv"
     path.write_text("duration_s\n0.2\n0.4\n0.5\n0.8\n1.3\n1.6\n", encoding="utf-8")
     client = OriginClient()
+    client._op = SimpleNamespace()
     wks = FakeWorksheet()
     style_calls = []
     format_calls = []
@@ -3227,6 +3231,7 @@ def test_plot_table_by_id_applies_explicit_heatmap_colormap(
     path = tmp_path / "data.csv"
     path.write_text("x,y,z\n0,0,1\n0,1,2\n1,0,3\n1,1,4\n", encoding="utf-8")
     client = OriginClient()
+    client._op = SimpleNamespace()
     wks = FakeWorksheet()
     style_calls = []
     monkeypatch.setattr(client, "_new_sheet", lambda **_kwargs: wks)
@@ -3281,6 +3286,7 @@ def test_plot_table_by_id_reuses_named_graph_when_present(
     )
 
     _worksheet, graph_ref, _command = client.plot_table_by_id(
+        on_conflict="replace",
         path=path,
         plot_type_id=200,
         template="line",
@@ -3302,6 +3308,7 @@ def test_plot_table_by_id_uses_plotxyz_for_xyz_plot_types(
     path = tmp_path / "data.csv"
     path.write_text("x,y,z\n0,1,2\n", encoding="utf-8")
     client = OriginClient()
+    client._op = SimpleNamespace()
     wks = FakeWorksheet()
     scripts = []
     monkeypatch.setattr(client, "_new_sheet", lambda **_kwargs: wks)
@@ -3335,6 +3342,7 @@ def test_plot_table_by_id_uses_worksheet_command_for_box_plot(
     path = tmp_path / "data.csv"
     path.write_text("group_a,group_b,group_c\n1,2,3\n4,5,6\n", encoding="utf-8")
     client = OriginClient()
+    client._op = SimpleNamespace()
     wks = FakeWorksheet()
     scripts = []
     monkeypatch.setattr(client, "_new_sheet", lambda **_kwargs: wks)
@@ -3377,6 +3385,7 @@ def test_plot_table_by_id_uses_worksheet_command_for_selection_plot_types(
     path = tmp_path / "data.csv"
     path.write_text("x,y,z\n0,1,2\n", encoding="utf-8")
     client = OriginClient()
+    client._op = SimpleNamespace()
     wks = FakeWorksheet()
     scripts = []
     monkeypatch.setattr(client, "_new_sheet", lambda **_kwargs: wks)
@@ -3432,6 +3441,7 @@ def test_plot_table_by_id_worksheet_command_prefers_new_graph_over_existing_name
     )
 
     _worksheet, graph_ref, command = client.plot_table_by_id(
+        on_conflict="create_new",
         path=path,
         plot_type_id=206,
         template="box",
@@ -3442,7 +3452,7 @@ def test_plot_table_by_id_worksheet_command_prefers_new_graph_over_existing_name
     assert graph_ref.graph_name == "Graph9"
     assert graph_ref.requested_graph_name == "BoxPlot"
     assert command["warning"] == (
-        "Origin did not create or expose the requested graph 'BoxPlot'; "
+        "Origin did not create or expose the requested graph 'BoxPlot_2'; "
         "using actual graph 'Graph9'."
     )
 
@@ -3485,6 +3495,7 @@ def test_plot_table_by_id_sets_xyzxyz_designations(
     path = tmp_path / "data.csv"
     path.write_text("x,y,z,dx,dy,dz\n0,1,2,0.1,0.2,0.3\n", encoding="utf-8")
     client = OriginClient()
+    client._op = SimpleNamespace()
     wks = FakeWorksheet()
     scripts = []
     monkeypatch.setattr(client, "_new_sheet", lambda **_kwargs: wks)
@@ -3521,6 +3532,7 @@ def test_plot_table_by_id_nature_style_applies_override(
     path = tmp_path / "data.csv"
     path.write_text("x,y\n0,1\n", encoding="utf-8")
     client = OriginClient()
+    client._op = SimpleNamespace()
     wks = FakeWorksheet()
     nature_calls = []
     monkeypatch.setattr(client, "_new_sheet", lambda **_kwargs: wks)
@@ -3560,6 +3572,7 @@ def test_plot_table_by_id_exports_active_graph_when_named_graph_missing(
     export_path = tmp_path / "plot.png"
     path.write_text("x,y\n0,1\n", encoding="utf-8")
     client = OriginClient()
+    client._op = SimpleNamespace()
     wks = FakeWorksheet()
     monkeypatch.setattr(client, "_new_sheet", lambda **_kwargs: wks)
     monkeypatch.setattr(client, "run_labtalk", lambda _script: {"result": True})

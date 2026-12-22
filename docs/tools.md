@@ -56,15 +56,13 @@ In compact mode, use `origin_query_knowledge` or `origin_browse_knowledge` to
 discover the right high-level workflow instead of choosing from every
 specialized wrapper.
 
-Named plotting calls are idempotent by default where Origin exposes an output
-graph layer target. When a table plotting tool is called with `graph_name`,
-origin-mcp first looks for that graph page, clears its existing plots, and draws
-the new result into the same page instead of creating `Graph2`, `Graph3`, and so
-on. If no `book_name` is supplied, the imported data is stored in a stable
-workbook named from `graph_name` plus `_Data`; repeated calls overwrite that
-worksheet. Calls without explicit names still create fresh Origin objects. A few
-worksheet-command Plot Type ID routes that do not expose an output graph target
-still use Origin's native creation route and do not clear an existing graph.
+Named table plots check for an existing graph before importing data.
+The default `on_conflict="error"` leaves the existing graph and worksheet intact.
+Use `create_new` for a separate graph and workbook, or `replace` to redraw
+the same page and update its data. Native commands that always create a page
+require `create_new` when a name is taken. Check `graph.visual_defaults.target`
+for the requested name, conflict policy and reuse decision. FigureSpec accepts
+the same policy under `runtime.on_conflict`.
 
 ### Parameterized plotting with `origin_plot`
 
@@ -83,7 +81,7 @@ single selected column is treated as Y-only. An unknown `kind` returns
 `ok=false` with `error_code=invalid_request` and lists the valid kinds. For
 matrix-range plots use `origin_plot_matrix_id` from the `plot`/`full` profile.
 The entry point accepts the shared `selected_cols`, `graph_name`, `title`,
-`export_path`, and `style_mode` arguments and follows the same idempotent
+`export_path`, and `style_mode` arguments and follows the same
 `graph_name` behavior described above.
 
 ```json
@@ -194,7 +192,7 @@ Minimal JSON shape:
       "map": {"x": "time", "y": "response"}
     }
   ],
-  "style": {"theme": "nature", "palette_name": "nature"},
+  "style": {"theme": "nature", "palette_name": "lcpmgh_auto"},
   "export": {
     "dir_figures": "output/figures",
     "dir_opju": "output/opju",
@@ -218,7 +216,9 @@ the right axis.
 
 New table plots default to `style_mode="nature"`. An explicit style wins.
 When you supply a template and omit the style, Origin MCP keeps the template
-style. For a process-wide preference, set `ORIGIN_MCP_DEFAULT_STYLE` in the
+style. In `template` mode, automatic styling is skipped. Use `origin_default`
+for automatic layout adjustments or `nature` for full styling.
+For a process-wide preference, set `ORIGIN_MCP_DEFAULT_STYLE` in the
 MCP server environment to `nature` or `origin_default` and restart the server.
 FigureSpec uses the same rules for `style.theme` and `style.template`.
 
@@ -248,9 +248,8 @@ the available patterns must repeat. Pass `differentiate_series=false` to
 encodings.
 `origin_apply_nature_style`, `origin_diagnose_graph`, `origin_plot_auto`,
 `origin_plot_chart_atlas`, and FigureSpec `style.palette_name` can select a
-palette such as `nature`, `lcpmgh_auto`, or a local `lcpmgh_006_001` style
-palette. The named `nature` palette uses the local lcpmgh/colors
-Nature-style editorial colors. Use
+palette by series count with `lcpmgh_auto` or use a fixed palette such as
+`lcpmgh_006_001`. The legacy palette name `nature` maps to `lcpmgh_auto`. Use
 `origin_palette_catalog(colors_count=6, family="lcpmgh/colors",
 include_colors=true)` to list 6-color lcpmgh palettes, or
 `origin_palette_catalog(min_colors=2, max_colors=16, family="lcpmgh/colors")`
@@ -258,7 +257,7 @@ to browse the local 2-16 color snapshot without returning every HEX value. Set
 `ORIGIN_MCP_NATURE_PALETTE` or `ORIGIN_MCP_PALETTE` to change the process-wide
 default. For new Nature table plots, the order is explicit `palette_name`,
 `ORIGIN_MCP_NATURE_PALETTE`, `ORIGIN_MCP_PALETTE`, then `lcpmgh_auto`. Set
-`ORIGIN_MCP_NATURE_PALETTE=nature` to use the same editorial colors across figures.
+`ORIGIN_MCP_NATURE_PALETTE=lcpmgh_002_001` for a fixed two-color palette.
 
 The `screen` preset uses 20 pt titles, ticks and legends, 3 pt lines and
 10 pt markers. The `presentation` preset uses 24 pt titles and 3.5 pt lines.
@@ -273,7 +272,19 @@ against the resolved value instead of assuming that every plot must be opaque.
 
 ### Journal PNG export
 
-Use the `plot`, `standard` or `full` tool profile to style a graph, then export
+In compact mode, create and export a figure with `origin_plot_auto` or
+`origin_plot` in one call. For example, pass these arguments to `origin_plot_auto`.
+
+```json
+{"path":"examples/sample_data.csv","x_col":"time","y_cols":["signal_a","signal_b"],
+ "output_profile":"single","dpi":600,"export_path":"output/single.png"}
+```
+
+Choose `single` or `double` and 300, 600 or 1200 dpi. In FigureSpec, put
+`output_profile` and `dpi` under `export`, enable PNG and omit `png.width_px`.
+The column width and density determine the pixel width.
+
+For an existing graph, use the `plot`, `standard` or `full` tool profile to style a graph, then export
 it at the same column width. For example, to prepare a line and symbol graph
 for a single column, call `origin_apply_nature_style` with
 
@@ -367,7 +378,7 @@ plotting tools and the parameterized `origin_plot` entry point accept
 `palette_name`; an explicit registered palette name always overrides automatic
 selection. In `origin_default` mode, line, line + symbol, scatter, column and
 dual-Y plots keep the template colors unless you supply `palette_name`. For
-example, `palette_name="nature"` changes the series colors while preserving
+example, `palette_name="lcpmgh_auto"` changes the series colors while preserving
 the template typography.
 
 Grouped columns reserve space for the legend on the right. In `origin_default` mode,

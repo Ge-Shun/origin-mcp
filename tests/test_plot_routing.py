@@ -180,9 +180,9 @@ def test_default_nature_and_environment_overrides(fake_client, tmp_path, monkeyp
     monkeypatch.setenv("ORIGIN_MCP_NATURE_PALETTE", "nature")
     _, graph = fake_client.plot_table(path=path, kind="line")
     assert graph.style_mode == "nature"
-    assert graph.visual_defaults["palette_name"]["value"] == "nature"
+    assert graph.visual_defaults["palette_name"]["value"].startswith("lcpmgh_002_")
     _, graph = fake_client.plot_table(path=path, kind="line", template="line")
-    assert graph.style_mode == "origin_default"
+    assert graph.style_mode == "template"
     monkeypatch.setenv("ORIGIN_MCP_DEFAULT_STYLE", "origin_default")
     _, graph = fake_client.plot_table(path=path, kind="line")
     assert graph.style_mode == "origin_default"
@@ -190,4 +190,51 @@ def test_default_nature_and_environment_overrides(fake_client, tmp_path, monkeyp
         path=path, kind="line", template="line", style_mode="nature", palette_name="lcpmgh_auto"
     )
     assert graph.style_mode == "nature"
-    assert graph.visual_defaults["palette_name"]["value"] == "lcpmgh_auto"
+    assert graph.visual_defaults["palette_name"]["requested"] == "lcpmgh_auto"
+
+
+@pytest.mark.parametrize("palette", [None, "nature", "lcpmgh_auto"])
+def test_auto_palette_diagnostics(fake_client, tmp_path, palette):
+    result = fake_client.plot_auto(
+        path=_xy_csv(tmp_path), x_col="x", y_cols=["y1", "y2"], palette_name=palette
+    )
+    assert (
+        result["diagnostics"]["palette_name"]
+        == result["graph"]["visual_defaults"]["palette_name"]["value"]
+        == "lcpmgh_002_001"
+    )
+    assert not [i for i in result["diagnostics"]["issues"] if "palette" in i["code"]]
+
+
+def test_conflict_before_import(fake_client, tmp_path):
+    page = fake_client.op.add_graph("Taken")
+    args = dict(path=_xy_csv(tmp_path), kind="line", graph_name="Taken")
+    with pytest.raises(OriginOperationError, match="create_new"):
+        fake_client.plot_table(**args)
+    assert not fake_client.op.books
+    _, graph = fake_client.plot_table(**args, on_conflict="create_new")
+    assert graph.graph_name != "Taken"
+    assert not graph.visual_defaults["target"]["reused"]
+    assert not page[0].plot_list()
+
+
+def test_strict_template_binding(fake_client, tmp_path, monkeypatch):
+    for method in ("format_graph", "_apply_smart_visual_defaults", "apply_nature_style"):
+        monkeypatch.setattr(fake_client, method, lambda *a, **kw: pytest.fail("template restyled"))
+    fake_client.plot_table(
+        path=_xy_csv(tmp_path), kind="line", template="line", style_mode="template"
+    )
+    assert len(fake_client.op.graphs[-1][0].plot_list()) == 2
+
+
+def test_atlas_styles_once(fake_client, tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    apply = Mock(wraps=fake_client.apply_nature_style)
+    monkeypatch.setattr(fake_client, "apply_nature_style", apply)
+    monkeypatch.setattr(fake_client, "_atlas_linear_fit", lambda **kw: {})
+    result = fake_client.plot_chart_atlas(
+        path=_xy_csv(tmp_path), intent="correlation", x_col="x", y_cols=["y1"]
+    )
+    apply.assert_called_once()
+    assert result["style"]["palette_name"] == result["diagnostics"]["palette_name"]

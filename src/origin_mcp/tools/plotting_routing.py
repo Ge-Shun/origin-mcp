@@ -155,6 +155,9 @@ def origin_plot_auto(
     style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Inspect table columns, select a suitable chart route, and create the plot.
 
@@ -189,6 +192,9 @@ def origin_plot_auto(
                 x_label=x_label,
                 y_label=y_label,
                 style_mode=style_mode or default_plot_style(),
+                on_conflict=on_conflict,
+                output_profile=output_profile,
+                dpi=dpi,
                 palette_name=palette_name,
                 export_path=Path(export_path) if export_path else None,
             ),
@@ -238,6 +244,9 @@ def origin_plot_chart_atlas(
     palette_role: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Create a plot using chart-atlas intent routing."""
 
@@ -266,6 +275,9 @@ def origin_plot_chart_atlas(
                 x_label=x_label,
                 y_label=y_label,
                 style_mode=style_mode or default_plot_style(),
+                on_conflict=on_conflict,
+                output_profile=output_profile,
+                dpi=dpi,
                 palette_role=palette_role,
                 palette_name=palette_name,
                 export_path=Path(export_path) if export_path else None,

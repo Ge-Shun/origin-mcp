@@ -294,7 +294,7 @@ def _execute_figure(spec: FigureSpec, plan: dict[str, Any]) -> dict[str, Any]:
     annotation_results = _apply_annotations(spec, graph_name, layer_indexes)
     export_inspections = _export_outputs(spec, graph_data, graph_name)
     saved_project = _save_project_if_requested(spec)
-    diagnostics = _diagnose_if_requested(spec, graph_name)
+    diagnostics = _diagnose_if_requested(spec, graph_name, graph_data)
 
     return {
         **plan,
@@ -351,6 +351,9 @@ def _create_base_graph(
             y2_label=right_layer.y.title,
             plot_type=plot_type,
             style_mode=_style_mode(spec),
+            on_conflict=spec.runtime.on_conflict,
+            output_profile=spec.export.output_profile,
+            palette_role=spec.style.palette_role,
             palette_name=spec.style.palette_name,
             export_path=None,
         )
@@ -386,6 +389,9 @@ def _create_base_graph(
             y_label=layer.y.title,
             show_legend=_show_legend(spec),
             style_mode=_style_mode(spec),
+            on_conflict=spec.runtime.on_conflict,
+            output_profile=spec.export.output_profile,
+            palette_role=spec.style.palette_role,
             palette_name=spec.style.palette_name,
             colormap=(
                 plot.style.get("colormap")
@@ -417,6 +423,9 @@ def _create_base_graph(
             x_label=layer.x.title,
             y_label=layer.y.title,
             style_mode=_style_mode(spec),
+            on_conflict=spec.runtime.on_conflict,
+            output_profile=spec.export.output_profile,
+            palette_role=spec.style.palette_role,
             palette_name=spec.style.palette_name,
             export_path=None,
         )
@@ -470,6 +479,9 @@ def _create_base_graph(
         y_label=layer.y.title,
         show_legend=_show_legend(spec),
         style_mode=_style_mode(spec),
+        on_conflict=spec.runtime.on_conflict,
+        output_profile=spec.export.output_profile,
+        palette_role=spec.style.palette_role,
         palette_name=spec.style.palette_name,
         histogram_bin_width=(
             plot.style.get(
@@ -1554,25 +1566,21 @@ def _export_outputs(
 ) -> list[dict[str, Any]]:
     export_paths = _export_paths(spec)
     exported = []
-    first_export = export_paths[0] if export_paths else None
-    if first_export and graph_data.get("export_path"):
-        exported.append(client.inspect_export(Path(graph_data["export_path"])))
-    elif first_export:
-        item = client.export_graph(
-            first_export,
-            graph_name=graph_name,
-            overwrite=True,
-            width=_export_width_px(spec, first_export),
+    for index, path in enumerate(export_paths):
+        if index == 0 and graph_data.get("export_path"):
+            exported.append(client.inspect_export(Path(graph_data["export_path"])))
+            continue
+        journal = path.suffix.lower() == ".png" and spec.export.output_profile
+        options: dict[str, Any] = (
+            {"output_profile": spec.export.output_profile, "dpi": spec.export.dpi}
+            if journal
+            else {"width": _export_width_px(spec, path)}
         )
-        exported.append(client.inspect_export(Path(item["path"])))
-    for path in export_paths[1:]:
-        item = client.export_graph(
-            path,
-            graph_name=graph_name,
-            overwrite=True,
-            width=_export_width_px(spec, path),
-        )
-        exported.append(client.inspect_export(Path(item["path"])))
+        item = client.export_graph(path, graph_name=graph_name, overwrite=True, **options)
+        inspection = client.inspect_export(Path(item["path"]))
+        if journal:
+            inspection.update(item)
+        exported.append(inspection)
     return exported
 
 
@@ -1595,14 +1603,18 @@ def _save_project_if_requested(spec: FigureSpec) -> dict[str, Any] | None:
     return client.save_project(project_path)
 
 
-def _diagnose_if_requested(spec: FigureSpec, graph_name: str | None) -> dict[str, Any] | None:
+def _diagnose_if_requested(
+    spec: FigureSpec, graph_name: str | None, graph_data: dict[str, Any]
+) -> dict[str, Any] | None:
     if not spec.export.qa:
         return None
     return client.diagnose_graph(
         graph_name=graph_name,
         style=spec.style.theme,
         palette_role=spec.style.palette_role,
-        palette_name=spec.style.palette_name,
+        palette_name=(graph_data.get("visual_defaults") or {})
+        .get("applied_style", {})
+        .get("palette_name", spec.style.palette_name),
         require_axis_titles=bool(spec.export.qa.get("require_axis_titles", True)),
         require_plots=bool(spec.export.qa.get("require_plots", True)),
         require_legend=bool(spec.export.qa.get("require_legend", False)),

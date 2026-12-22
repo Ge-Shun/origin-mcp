@@ -12,7 +12,7 @@ from .errors import OriginOperationError
 def default_plot_style(template: str | None = None) -> str:
     """Resolve omitted styles before crossing the MCP-to-Origin process boundary."""
     if template:
-        return "origin_default"
+        return "template"
     return os.getenv("ORIGIN_MCP_DEFAULT_STYLE", "").strip().lower() or "nature"
 
 

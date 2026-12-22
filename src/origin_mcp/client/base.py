@@ -181,7 +181,7 @@ class _OriginClientBase:
             "default": "origin_default",
             "origin": "origin_default",
             "origin_default": "origin_default",
-            "template": "origin_default",
+            "template": "template",
             "theme": "origin_default",
             "none": "origin_default",
             "nature": "nature",

@@ -77,10 +77,7 @@ class _GraphStyleMixin(_OriginClientBase):
             )
         graph = self._find_or_active_graph(graph_name)
         graph_name_actual = self._object_name(graph, default=graph_name or "")
-        palette_name_actual = self._normalize_palette_name(
-            palette_name,
-            default="lcpmgh_auto" if profile.target_width_mm and not palette_role else "nature",
-        )
+        palette_name_actual = self._normalize_palette_name(palette_name)
         if page_width is not None:
             self._set_origin_property(graph, "width", page_width)
         if page_height is not None:
@@ -351,7 +348,11 @@ class _GraphStyleMixin(_OriginClientBase):
             palette_name,
             strict=style_actual == "nature",
         )
-        palette_validation_name = "nature" if palette_warning else palette_name_actual
+        layers = info.get("layers", [])
+        plot_count = sum(len(layer.get("plots", [])) for layer in layers)
+        if palette_name_actual == "lcpmgh_auto":
+            palette_name_actual, _ = self._select_palette_for_count(plot_count)
+        palette_validation_name = "lcpmgh_auto" if palette_warning else palette_name_actual
         expected_transparency_actual = self._numeric_or_none(expected_transparency)
         if expected_transparency is not None and (
             expected_transparency_actual is None or not 0 <= expected_transparency_actual <= 100
@@ -364,7 +365,6 @@ class _GraphStyleMixin(_OriginClientBase):
             raise OriginOperationError("expected_symbol_size must be positive.")
         if palette_warning:
             issues.append(palette_warning)
-        layers = info.get("layers", [])
         if not layers:
             issues.append(
                 self._diagnostic_issue(
@@ -375,6 +375,9 @@ class _GraphStyleMixin(_OriginClientBase):
             )
 
         palette = self._named_acceptable_palette(palette_validation_name)
+        expected_roles = iter(
+            self._palette_roles(palette_role, plot_count, palette_validation_name)
+        )
         for layer in layers:
             layer_index = layer.get("index")
             if require_plots and layer.get("plots_count", 0) == 0:
@@ -463,11 +466,6 @@ class _GraphStyleMixin(_OriginClientBase):
                         layer_index=layer_index,
                     )
                 )
-            expected_roles = self._palette_roles(
-                palette_role,
-                len(layer.get("plots", [])),
-                palette_validation_name,
-            )
             for plot in layer.get("plots", []):
                 if style_actual == "nature":
                     color = self._rgb_tuple(plot.get("color"))
@@ -482,9 +480,7 @@ class _GraphStyleMixin(_OriginClientBase):
                             )
                         )
                     plot_index = plot.get("index", 0)
-                    expected_role = (
-                        expected_roles[plot_index] if plot_index < len(expected_roles) else ""
-                    )
+                    expected_role = next(expected_roles, "")
                     expected_color = self._named_semantic_palette(palette_validation_name).get(
                         expected_role
                     )

@@ -987,3 +987,18 @@ def test_origin_plan_figure_spec_rejects_invalid_dual_y_shape(tmp_path: Path) ->
     assert result["ok"] is True
     assert result["data"]["executor_executable"] is False
     assert "executor_dual_y_requires_two_layers" in result["data"]["warnings"]
+
+
+def test_journal_export_options(monkeypatch, tmp_path):
+    path = tmp_path / "data.csv"
+    path.write_text("time,response\n0,1\n", encoding="utf-8")
+    fake = FakeFigureSpecClient()
+    monkeypatch.setattr(figurespec_tools, "client", fake)
+    spec = _single_line_spec(path, tmp_path)
+    spec["export"].update(output_profile="double", dpi=600, pdf=False)
+    result = figurespec_tools.origin_execute_figure_spec(spec)
+    assert result["ok"], result
+    export = next(kwargs for name, kwargs in fake.calls if name == "export_graph")
+    assert export["output_profile"] == "double" and export["dpi"] == 600
+    spec["export"]["png"]["width_px"] = 900
+    assert not figurespec_tools.origin_plan_figure_spec(spec)["ok"]

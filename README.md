@@ -101,8 +101,9 @@ Restart Origin and the MCP client, click **Origin MCP Bridge Start**, and run
 
 ## Documentation
 
-New plots select colors by series count. Set `ORIGIN_MCP_NATURE_PALETTE=nature`
-in the MCP server environment to use the bundled editorial palette, or
+Nature styling uses `lcpmgh_auto` to select colors by series count. The legacy
+palette name `nature` also selects automatic colors. Set
+`ORIGIN_MCP_NATURE_PALETTE=lcpmgh_002_001` for a fixed two-color palette, or
 `ORIGIN_MCP_DEFAULT_STYLE=origin_default` to use Origin styling. Restart the
 server after changes. Per-call `style_mode` and `palette_name` take precedence.
 

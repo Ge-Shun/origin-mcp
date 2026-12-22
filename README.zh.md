@@ -96,8 +96,8 @@ python -m origin_mcp upgrade
 
 ## 文档
 
-新图默认根据数据系列数自动选色。要固定使用项目内置的 Nature 色板，可在 MCP 服务的环境变量中设置
-`ORIGIN_MCP_NATURE_PALETTE=nature`。要沿用 Origin 原生样式，设置
+Nature 样式统一使用 `lcpmgh_auto`，根据系列数自动选色。旧色板名 `nature` 也会自动选色。
+要固定使用双色方案，可设置 `ORIGIN_MCP_NATURE_PALETTE=lcpmgh_002_001`。要沿用 Origin 原生样式，设置
 `ORIGIN_MCP_DEFAULT_STYLE=origin_default`。修改后重启 MCP 服务。单次绘图的 `style_mode` 和 `palette_name` 优先。
 
 按[期刊绘图与导出流程](docs/tools.md#journal-png-export)生成 89 mm 单栏或 183 mm 双栏 PNG，按栏宽调整字号、线宽和标记大小。

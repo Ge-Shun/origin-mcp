@@ -461,6 +461,9 @@ def _pti(
     style_mode: str | None = None,
     show_legend: bool | None = None,
     palette_name: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     plot_type_id, template = PLOT_TYPE_ID_ROUTES[route]
     return _plot_table_id(
@@ -472,6 +475,9 @@ def _pti(
         title=title,
         show_legend=show_legend,
         style_mode=style_mode,
+        on_conflict=on_conflict,
+        output_profile=output_profile,
+        dpi=dpi,
         palette_name=palette_name,
         export_path=export_path,
     )
@@ -504,6 +510,9 @@ def origin_plot(
     style_mode: str | None = None,
     show_legend: bool | None = None,
     palette_name: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     """Create a table-based plot selected by ``kind``.
 
@@ -540,6 +549,9 @@ def origin_plot(
                 y_label=None,
                 show_legend=show_legend,
                 style_mode=style_mode,
+                on_conflict=on_conflict,
+                output_profile=output_profile,
+                dpi=dpi,
                 palette_name=palette_name,
                 export_path=export_path,
             )
@@ -554,6 +566,9 @@ def origin_plot(
                 title=title,
                 show_legend=show_legend,
                 style_mode=style_mode,
+                on_conflict=on_conflict,
+                output_profile=output_profile,
+                dpi=dpi,
                 palette_name=palette_name,
                 export_path=export_path,
             )
@@ -576,6 +591,9 @@ def origin_plot(
             style_mode,
             show_legend,
             palette_name,
+            on_conflict=on_conflict,
+            output_profile=output_profile,
+            dpi=dpi,
         )
 
     return _wrap(run)

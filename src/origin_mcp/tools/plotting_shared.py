@@ -81,6 +81,9 @@ def _plot_csv(
     x_error_col: str | int | None = None,
     bar_gap: float | None = None,
     palette_name: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     def run() -> dict[str, Any]:
         req = PlotTableRequest(
@@ -133,6 +136,9 @@ def _plot_csv(
             x_error_col=req.x_error_col,
             show_legend=req.show_legend,
             style_mode=req.style_mode.value,
+            on_conflict=on_conflict,
+            output_profile=output_profile,
+            dpi=dpi,
             palette_name=req.palette_name,
             export_path=req.export_path,
         )
@@ -172,6 +178,9 @@ def _plot_table_id(
     colormap: str | None = None,
     histogram_bin_width: float | str | None = None,
     export_path: str | None = None,
+    on_conflict: str = "error",
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
     def run() -> dict[str, Any]:
         style_mode_actual = PlotStyleMode(style_mode or default_plot_style()).value
@@ -195,6 +204,9 @@ def _plot_table_id(
             y_label=y_label,
             show_legend=show_legend,
             style_mode=style_mode_actual,
+            on_conflict=on_conflict,
+            output_profile=output_profile,
+            dpi=dpi,
             palette_name=palette_name,
             colormap=colormap,
             histogram_bin_width=histogram_bin_width,

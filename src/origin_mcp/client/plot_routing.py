@@ -94,6 +94,9 @@ class _PlotRoutingMixin(_OriginClientBase):
         style_mode: str | None = None,
         palette_name: str | None = None,
         export_path: Path | None = None,
+        on_conflict: str = "error",
+        output_profile: str | None = None,
+        dpi: int | None = None,
     ) -> dict[str, Any]:
         recommendation = self.recommend_chart(
             path=path,
@@ -135,6 +138,9 @@ class _PlotRoutingMixin(_OriginClientBase):
                 style_mode=style_mode_actual,
                 palette_name=palette_name,
                 export_path=export_path,
+                on_conflict=on_conflict,
+                output_profile=output_profile,
+                dpi=dpi,
             )
         else:
             worksheet, graph = self.plot_table(
@@ -162,13 +168,17 @@ class _PlotRoutingMixin(_OriginClientBase):
                 style_mode=style_mode_actual,
                 palette_name=palette_name,
                 export_path=export_path,
+                on_conflict=on_conflict,
+                output_profile=output_profile,
+                dpi=dpi,
             )
             command = None
         diagnostics = self.diagnose_graph(
             graph_name=graph.graph_name,
             style=style_mode_actual if style_mode_actual == "nature" else None,
-            palette_role=selected.get("palette_role"),
-            palette_name=palette_name,
+            palette_name=(graph.visual_defaults or {})
+            .get("applied_style", {})
+            .get("palette_name", palette_name),
             expected_transparency=self._graph_mark_transparency(graph),
             export_path=export_path,
         )
@@ -222,6 +232,9 @@ class _PlotRoutingMixin(_OriginClientBase):
         palette_role: str | list[str] | None = None,
         palette_name: str | None = None,
         export_path: Path | None = None,
+        on_conflict: str = "error",
+        output_profile: str | None = None,
+        dpi: int | None = None,
     ) -> dict[str, Any]:
         route = self.chart_atlas_route(intent)
         if route.get("matrix_required"):
@@ -263,6 +276,10 @@ class _PlotRoutingMixin(_OriginClientBase):
                 style_mode=style_mode_actual,
                 palette_name=palette_name,
                 export_path=export_path,
+                palette_role=route_palette,
+                on_conflict=on_conflict,
+                output_profile=output_profile,
+                dpi=dpi,
             )
         else:
             worksheet, graph = self.plot_table(
@@ -289,31 +306,13 @@ class _PlotRoutingMixin(_OriginClientBase):
                 style_mode=style_mode_actual,
                 palette_name=palette_name,
                 export_path=export_path,
-            )
-
-        style_result = None
-        if style_mode_actual == "nature":
-            resolved_transparency = self._graph_mark_transparency(graph)
-            style_result = self.apply_nature_style(
-                graph_name=graph.graph_name,
-                chart_type=str(route["chart_type"]),
                 palette_role=route_palette,
-                show_legend=bool(y_cols and len(y_cols) > 1),
-                palette_name=palette_name,
-                transparency=resolved_transparency if resolved_transparency is not None else 0.0,
-            )
-            if export_path is not None:
-                self._export_plot_command_graph(export_path, graph.graph_name)
-            graph = GraphRef(
-                graph_name=graph.graph_name,
-                export_path=graph.export_path,
-                template=graph.template,
-                style_mode=style_mode_actual,
-                requested_graph_name=graph.requested_graph_name,
-                display_name=graph.display_name,
-                visual_defaults=graph.visual_defaults,
+                on_conflict=on_conflict,
+                output_profile=output_profile,
+                dpi=dpi,
             )
 
+        style_result = (graph.visual_defaults or {}).get("applied_style")
         regression = None
         if route.get("regression") and y_cols:
             regression = self._atlas_linear_fit(
@@ -327,7 +326,7 @@ class _PlotRoutingMixin(_OriginClientBase):
             graph_name=graph.graph_name,
             style=style_mode_actual if style_mode_actual == "nature" else None,
             palette_role=route_palette,
-            palette_name=palette_name,
+            palette_name=(style_result or {}).get("palette_name", palette_name),
             expected_transparency=self._graph_mark_transparency(graph),
             export_path=export_path,
         )
@@ -487,7 +486,7 @@ class _PlotRoutingMixin(_OriginClientBase):
                     "Use the resolved Origin graph template and preserve the user's Origin "
                     "template/theme defaults."
                 ),
-                "template": "Alias for origin_default; pass template to force a template.",
+                "template": "Keep template formatting and apply explicit overrides only.",
                 "theme": "Alias for origin_default; Origin applies its configured theme/template.",
                 "none": (
                     "Alias for origin_default; origin-mcp does not apply extra style overrides."

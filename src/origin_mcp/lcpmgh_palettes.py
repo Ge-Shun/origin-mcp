@@ -14,15 +14,6 @@ LCMPGH_SOURCE_URL = "https://github.com/lcpmgh/colors"
 LCMPGH_WEB_URL = "https://lcpmgh.com/colors/"
 LCMPGH_LICENSE = "MIT"
 
-LCMPGH_DEFAULT_NATURE_COLORS = (
-    "#27447C",
-    "#4871B3",
-    "#E73C36",
-    "#991F22",
-    "#B88640",
-    "#168676",
-)
-
 _RAW_PALETTES = """
 #000000,#A6A3A4,#2C939A
 #9ACE87,#EE634B,#D2D2D2

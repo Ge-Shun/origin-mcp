@@ -55,11 +55,11 @@ def test_request_models_honor_templates_and_explicit_themes(monkeypatch):
 
     monkeypatch.delenv("ORIGIN_MCP_DEFAULT_STYLE", raising=False)
     assert FigureStyleSpec().theme == "nature"
-    assert FigureStyleSpec(template="Lab").theme == "origin_default"
+    assert FigureStyleSpec(template="Lab").theme == "template"
     assert FigureStyleSpec(template="Lab", theme="nature").theme == "nature"
     path = Path(__file__).resolve().parents[1] / "examples/sample_data.csv"
     assert PlotTableRequest(path=path).style_mode == "nature"
-    assert PlotTableRequest(path=path, template="Lab").style_mode == "origin_default"
+    assert PlotTableRequest(path=path, template="Lab").style_mode == "template"
     monkeypatch.setenv("ORIGIN_MCP_DEFAULT_STYLE", "origin_default")
     assert FigureStyleSpec().theme == "origin_default"
     assert PlotTableRequest(path=path).style_mode == "origin_default"

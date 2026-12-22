@@ -3,6 +3,11 @@ name: Real Origin validation
 on:
   workflow_dispatch:
     inputs:
+      run_regression:
+        description: Run compact regression in an isolated Origin project with a freshly rebuilt bridge
+        required: false
+        default: false
+        type: boolean
       run_smoke:
         description: Run the file-to-figure smoke test after the health gate
         required: false
@@ -24,6 +29,11 @@ jobs:
         run: python -m pip install --upgrade -e ".[dev]"
       - name: Run release checks and real-Origin health gate
         run: python scripts\release_check.py --real-origin-health --keep-origin-open
+      - name: Run compact plotting regression
+        if: ${{ inputs.run_regression }}
+        env:
+          ORIGIN_MCP_TEST_LIVE: "1"
+        run: python -m pytest -q tests/test_real_compact.py
       - name: Run real-Origin smoke gate
         if: ${{ inputs.run_smoke }}
         run: python scripts\real_origin_smoke.py --keep-origin-open
