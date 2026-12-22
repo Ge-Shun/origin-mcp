@@ -13,7 +13,6 @@ from __future__ import annotations
 import colorsys
 import itertools
 import math
-import os
 from typing import Any
 
 from .errors import OriginOperationError
@@ -24,6 +23,7 @@ from .lcpmgh_palettes import (
     LCMPGH_WEB_URL,
     lcpmgh_palette_records,
 )
+from .nature_style_profiles import configured_palette
 
 Rgb = tuple[int, int, int]
 
@@ -133,12 +133,7 @@ _AUTO_PALETTE_NAMES = {"lcpmgh_auto"}
 
 
 def normalize_palette_name(palette_name: str | None = None, *, default: str = "nature") -> str:
-    value = (
-        palette_name
-        or os.environ.get("ORIGIN_MCP_NATURE_PALETTE")
-        or os.environ.get("ORIGIN_MCP_PALETTE")
-        or default
-    )
+    value = palette_name or configured_palette() or default
     normalized = str(value).strip().lower().replace(" ", "_").replace("-", "_")
     normalized = _PALETTE_ALIASES.get(normalized, normalized)
     if normalized in _AUTO_PALETTE_NAMES:

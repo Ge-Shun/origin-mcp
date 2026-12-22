@@ -148,12 +148,20 @@ def test_plot_table_by_id_plotxy_route(fake_client: OriginClient, tmp_path: Path
 
 @pytest.mark.parametrize("kind", ["scatter", "line", "line_symbol"])
 def test_multi_y_uses_origin_group_styles(fake_client, tmp_path, kind):
-    fake_client.plot_table(path=_xy_csv(tmp_path), kind=kind, x_col="x", y_cols=["y1", "y2"])
+    fake_client.plot_table(
+        path=_xy_csv(tmp_path),
+        style_mode="origin_default",
+        kind=kind,
+        x_col="x",
+        y_cols=["y1", "y2"],
+    )
     assert fake_client.op.graphs[-1][0].grouped
 
 
 def test_explicit_palette_colors_without_changing_template(fake_client, tmp_path):
-    _, graph = fake_client.plot_table(path=_xy_csv(tmp_path), kind="line", palette_name="nature")
+    _, graph = fake_client.plot_table(
+        path=_xy_csv(tmp_path), kind="line", style_mode="origin_default", palette_name="nature"
+    )
     plots = fake_client.op.graphs[-1][0].plot_list()
     assert [p.color for p in plots] == fake_client._named_palette("nature")[:2]
     assert graph.style_mode == "origin_default"
@@ -164,3 +172,22 @@ def test_invalid_plot_palette_fails_before_import(fake_client, tmp_path):
         fake_client.plot_table(path=_xy_csv(tmp_path), kind="line", palette_name="bad-name")
     assert not fake_client.op.books
     assert not fake_client.op.graphs
+
+
+def test_default_nature_and_environment_overrides(fake_client, tmp_path, monkeypatch):
+    path = _xy_csv(tmp_path)
+    monkeypatch.delenv("ORIGIN_MCP_DEFAULT_STYLE", raising=False)
+    monkeypatch.setenv("ORIGIN_MCP_NATURE_PALETTE", "nature")
+    _, graph = fake_client.plot_table(path=path, kind="line")
+    assert graph.style_mode == "nature"
+    assert graph.visual_defaults["palette_name"]["value"] == "nature"
+    _, graph = fake_client.plot_table(path=path, kind="line", template="line")
+    assert graph.style_mode == "origin_default"
+    monkeypatch.setenv("ORIGIN_MCP_DEFAULT_STYLE", "origin_default")
+    _, graph = fake_client.plot_table(path=path, kind="line")
+    assert graph.style_mode == "origin_default"
+    _, graph = fake_client.plot_table(
+        path=path, kind="line", template="line", style_mode="nature", palette_name="lcpmgh_auto"
+    )
+    assert graph.style_mode == "nature"
+    assert graph.visual_defaults["palette_name"]["value"] == "lcpmgh_auto"

@@ -8,6 +8,7 @@ from origin_mcp.models import (
     PlotStyleMode,
     PlotTableRequest,
 )
+from origin_mcp.nature_style_profiles import default_plot_style
 
 from ._shared import (
     _export_inspection,
@@ -73,7 +74,7 @@ def _plot_csv(
     x_label: str | None,
     y_label: str | None,
     show_legend: bool | None,
-    style_mode: str,
+    style_mode: str | None,
     export_path: str | None,
     z_col: str | int | None = None,
     y_error_col: str | int | None = None,
@@ -104,7 +105,7 @@ def _plot_csv(
             y_error_col=y_error_col,
             x_error_col=x_error_col,
             show_legend=show_legend,
-            style_mode=PlotStyleMode(style_mode),
+            style_mode=PlotStyleMode(style_mode or default_plot_style(template)),
             palette_name=palette_name,
             export_path=Path(export_path) if export_path else None,
         )
@@ -166,14 +167,14 @@ def _plot_table_id(
     x_label: str | None = None,
     y_label: str | None = None,
     show_legend: bool | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     colormap: str | None = None,
     histogram_bin_width: float | str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
     def run() -> dict[str, Any]:
-        style_mode_actual = PlotStyleMode(style_mode).value
+        style_mode_actual = PlotStyleMode(style_mode or default_plot_style()).value
         worksheet, graph, command = client.plot_table_by_id(
             path=Path(path),
             plot_type_id=plot_type_id,

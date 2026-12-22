@@ -499,7 +499,7 @@ def test_smart_line_labels_only_latest_values_and_reserves_right_space() -> None
     assert decision_value(defaults, "canvas", "right_margin") == 0.14
 
 
-def test_nature_data_labels_use_large_annotation_typography() -> None:
+def test_nature_line_has_no_automatic_labels_or_grids() -> None:
     defaults = resolve_visual_defaults(
         chart_type="line",
         series_count=2,
@@ -509,10 +509,9 @@ def test_nature_data_labels_use_large_annotation_typography() -> None:
         style_mode="nature",
     )
 
-    assert decision_value(defaults, "annotations", "data_labels", "font_size") == 20
-    assert defaults["annotations"]["data_labels"]["font_size"]["reason"] == (
-        "nature_annotation_typography"
-    )
+    assert not decision_value(defaults, "annotations", "data_labels", "show")
+    assert not decision_value(defaults, "axes", "y_major_grid")
+    assert not decision_value(defaults, "axes", "x_major_grid")
     assert decision_value(defaults, "marks", "line_width") == 3.0
 
 
@@ -668,3 +667,17 @@ def test_line_symbols_keep_first_marker_clear_of_vertical_axis():
         y_series=[[1, 3, 5]],
     )
     assert decision_value(defaults, "axes", "x_scale")["from"] < 0
+
+
+def test_sparse_nature_scatter_uses_readable_marks_without_values():
+    defaults = resolve_visual_defaults(
+        chart_type="scatter",
+        series_count=1,
+        row_count=3,
+        x_values=[0, 1, 2],
+        y_series=[[1, 2, 3]],
+        style_mode="nature",
+    )
+    assert not decision_value(defaults, "annotations", "data_labels", "show")
+    assert decision_value(defaults, "marks", "symbol_size") == 10
+    assert not decision_value(defaults, "axes", "y_major_grid")

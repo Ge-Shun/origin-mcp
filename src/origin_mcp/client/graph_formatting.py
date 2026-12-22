@@ -713,7 +713,7 @@ class _GraphFormattingMixin(_GraphFormattingHelperMixin):
             actual_name = safe_output_name
         if output_name and actual_name:
             self._remember_graph_alias(output_name, actual_name)
-        if panel_font_size is not None and actual_name:
+        if created_name and actual_name and (panel_font_size is not None or label_key != "none"):
             self._format_panel_fonts(actual_name, panel_font_size)
         return {
             "panel_font_size": panel_font_size,
@@ -726,17 +726,22 @@ class _GraphFormattingMixin(_GraphFormattingHelperMixin):
             **result,
         }
 
-    def _format_panel_fonts(self, graph_name: str, size: int) -> None:
+    def _format_panel_fonts(self, graph_name: str, size: int | None) -> None:
         graph = self._find_or_active_graph(graph_name)
         commands = [f'win -a "{self._escape_labtalk(graph_name)}";']
         for index, layer in enumerate(self._graph_layers(graph), start=1):
             commands.append(f"layer -s {index};")
-            for axis in ("x", "y"):
-                commands.append(f"layer.{axis}.ticklabel.pt={size};")
-            for label in ("xb", "yl"):
-                commands.append(f"{label}.fsize={size + 2};")
-            if layer.label("Legend") is not None:
-                commands.append(f"legend.fsize={size};")
+            if size is not None:
+                for axis in ("x", "y"):
+                    commands.append(f"layer.{axis}.ticklabel.pt={size};")
+                for label in ("xb", "yl"):
+                    commands.append(f"{label}.fsize={size + 2};")
+                if layer.label("Legend") is not None:
+                    commands.append(f"legend.fsize={size};")
+            if layer.label("plabel") is not None:
+                commands.append("plabel.font=font(Arial);")
+                if size is not None:
+                    commands.append(f"plabel.fsize={size + 2};")
         commands.append("layer -s 1;")
         if self.run_labtalk(" ".join(commands)).get("result") is False:
             raise OriginOperationError(f"Merged {graph_name}, but could not set panel fonts.")
@@ -981,6 +986,7 @@ class _GraphFormattingMixin(_GraphFormattingHelperMixin):
         left: int | None = None,
         top: int | None = None,
         font_size: int | None = None,
+        font_family: str | None = None,
     ) -> dict[str, Any]:
         if not text.strip():
             raise OriginOperationError("Label text is empty.")
@@ -991,6 +997,10 @@ class _GraphFormattingMixin(_GraphFormattingHelperMixin):
             raise OriginOperationError("Graph layer does not support add_label().")
         formatted_text = self._label_text(text)
         label = add_label(formatted_text)
+        if font_family:
+            font_index = self._safe_eval(f"font({self._escape_labtalk(font_family)})")
+            if font_index and math.isfinite(font_index):
+                self._set_origin_property(label, "font", int(font_index))
         if name:
             try:
                 label.name = name

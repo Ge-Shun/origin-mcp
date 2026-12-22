@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from origin_mcp.models import PlotKind
+from origin_mcp.nature_style_profiles import default_plot_style
 
 from ._shared import _export_inspection, _mcp_tool, _ok, _wrap, client
 from .plotting_shared import _plot_csv, _plot_table_id
@@ -31,7 +32,7 @@ def origin_plot_line(
     y_error_col: str | int | None = None,
     x_error_col: str | int | None = None,
     show_legend: bool | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -87,7 +88,7 @@ def origin_plot_scatter(
     y_error_col: str | int | None = None,
     x_error_col: str | int | None = None,
     show_legend: bool | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -143,7 +144,7 @@ def origin_plot_line_symbol(
     y_error_col: str | int | None = None,
     x_error_col: str | int | None = None,
     show_legend: bool | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -199,7 +200,7 @@ def origin_plot_column(
     y_error_col: str | int | None = None,
     bar_gap: float | None = None,
     show_legend: bool | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -254,7 +255,7 @@ def origin_plot_contour(
     x_label: str | None = None,
     y_label: str | None = None,
     show_legend: bool | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -309,7 +310,7 @@ def origin_plot_errorbar(
     x_label: str | None = None,
     y_label: str | None = None,
     show_legend: bool | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -364,7 +365,7 @@ def origin_plot_histogram(
     y_label: str | None = None,
     show_legend: bool | None = None,
     bin_width: float | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -390,7 +391,7 @@ def origin_plot_histogram(
             x_label=x_label,
             y_label=y_label,
             show_legend=show_legend,
-            style_mode=style_mode,
+            style_mode=style_mode or default_plot_style(template),
             palette_name=palette_name,
             histogram_bin_width=(
                 bin_width if bin_width is not None else ("auto" if template is None else None)
@@ -422,7 +423,7 @@ def origin_plot_box(
     x_label: str | None = None,
     y_label: str | None = None,
     show_legend: bool | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -447,7 +448,7 @@ def origin_plot_box(
         x_label=x_label,
         y_label=y_label,
         show_legend=show_legend,
-        style_mode=style_mode,
+        style_mode=style_mode or default_plot_style(template),
         palette_name=palette_name,
         export_path=export_path,
     )
@@ -476,7 +477,7 @@ def origin_plot_heatmap(
     y_label: str | None = None,
     show_legend: bool | None = None,
     colormap: str | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -501,7 +502,7 @@ def origin_plot_heatmap(
         x_label=x_label,
         y_label=y_label,
         show_legend=show_legend,
-        style_mode=style_mode,
+        style_mode=style_mode or default_plot_style(template),
         palette_name=palette_name,
         colormap=colormap or ("viridis" if template is None else None),
         export_path=export_path,
@@ -530,7 +531,7 @@ def origin_plot_3d_scatter(
     x_label: str | None = None,
     y_label: str | None = None,
     show_legend: bool | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -555,7 +556,7 @@ def origin_plot_3d_scatter(
         x_label=x_label,
         y_label=y_label,
         show_legend=show_legend,
-        style_mode=style_mode,
+        style_mode=style_mode or default_plot_style(template),
         palette_name=palette_name,
         export_path=export_path,
     )
@@ -582,7 +583,7 @@ def origin_plot_3d_surface(
     x_label: str | None = None,
     y_label: str | None = None,
     show_legend: bool | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -607,7 +608,7 @@ def origin_plot_3d_surface(
         x_label=x_label,
         y_label=y_label,
         show_legend=show_legend,
-        style_mode=style_mode,
+        style_mode=style_mode or default_plot_style(template),
         palette_name=palette_name,
         export_path=export_path,
     )
@@ -633,7 +634,7 @@ def origin_plot_polar(
     x_label: str | None = None,
     y_label: str | None = None,
     show_legend: bool | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -659,7 +660,7 @@ def origin_plot_polar(
         x_label=x_label,
         y_label=y_label,
         show_legend=show_legend,
-        style_mode=style_mode,
+        style_mode=style_mode or default_plot_style(template),
         palette_name=palette_name,
         export_path=export_path,
     )
@@ -685,7 +686,7 @@ def origin_plot_table_id(
     x_label: str | None = None,
     y_label: str | None = None,
     show_legend: bool | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -710,7 +711,7 @@ def origin_plot_table_id(
         x_label=x_label,
         y_label=y_label,
         show_legend=show_legend,
-        style_mode=style_mode,
+        style_mode=style_mode or default_plot_style(template),
         palette_name=palette_name,
         export_path=export_path,
     )
@@ -738,7 +739,7 @@ def origin_plot_dual_y(
     y2_label: str | None = None,
     plot_type: str = "line",
     show_legend: bool | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -771,7 +772,7 @@ def origin_plot_dual_y(
             y2_label=y2_label,
             plot_type=plot_type,
             show_legend=show_legend,
-            style_mode=style_mode,
+            style_mode=style_mode or default_plot_style(),
             palette_name=palette_name,
             export_path=Path(export_path) if export_path else None,
         )

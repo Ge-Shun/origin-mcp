@@ -20,8 +20,7 @@
 - 创建并调整 2D、3D、等高线、统计和专用图形。
 - 运行拟合、信号处理、统计、Peak Analyzer 和批处理工作流。
 - 管理项目、文件夹、Notes、模板、分析操作与多面板布局。
-- 使用可复用模板、调色板和可选的
-  [Nature 风格预设](docs/tools.md#palette-catalog)制作出版级图形。
+- 新建表格图默认采用 [Nature 风格](docs/tools.md#palette-catalog)，可指定调色板或沿用自定义模板。
 
 ## 快速开始
 
@@ -96,6 +95,10 @@ python -m origin_mcp upgrade
 重新打开 Origin 和 MCP 客户端，点击 **Origin MCP Bridge Start**，运行 `origin-mcp status` 核对两端版本。已注册的按钮可继续使用。
 
 ## 文档
+
+新图默认根据数据系列数自动选色。要固定使用项目内置的 Nature 色板，可在 MCP 服务的环境变量中设置
+`ORIGIN_MCP_NATURE_PALETTE=nature`。要沿用 Origin 原生样式，设置
+`ORIGIN_MCP_DEFAULT_STYLE=origin_default`。修改后重启 MCP 服务。单次绘图的 `style_mode` 和 `palette_name` 优先。
 
 按[期刊绘图与导出流程](docs/tools.md#journal-png-export)生成 89 mm 单栏或 183 mm 双栏 PNG，按栏宽调整字号、线宽和标记大小。
 

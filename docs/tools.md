@@ -216,6 +216,18 @@ unspecified positions get a deterministic upper-right inset. Use
 `page.layout="dual_y"` with the first layer as the left axis and the second as
 the right axis.
 
+New table plots default to `style_mode="nature"`. An explicit style wins.
+When you supply a template and omit the style, Origin MCP keeps the template
+style. For a process-wide preference, set `ORIGIN_MCP_DEFAULT_STYLE` in the
+MCP server environment to `nature` or `origin_default` and restart the server.
+FigureSpec uses the same rules for `style.theme` and `style.template`.
+
+Nature uses Arial for axis titles, tick labels, legends and data labels.
+Ordinary line and scatter plots leave values off the marks. Use FigureSpec
+text annotations for selected values or a fit equation. Automatic panel
+letters use Arial on merged graphs. The preset keeps axes visible against
+a white plot background and places the legend away from the data.
+
 For Nature-style graph formatting, `origin_palette_catalog()` lists the built-in
 palette registry, including semantic roles, source links, color counts, and
 license notes. Each entry also includes `accessibility`: white-page contrast,
@@ -237,14 +249,16 @@ encodings.
 `origin_apply_nature_style`, `origin_diagnose_graph`, `origin_plot_auto`,
 `origin_plot_chart_atlas`, and FigureSpec `style.palette_name` can select a
 palette such as `nature`, `lcpmgh_auto`, or a local `lcpmgh_006_001` style
-palette. The default remains `nature`, now backed by the local lcpmgh/colors
-Nature-style editorial palette. Use
+palette. The named `nature` palette uses the local lcpmgh/colors
+Nature-style editorial colors. Use
 `origin_palette_catalog(colors_count=6, family="lcpmgh/colors",
 include_colors=true)` to list 6-color lcpmgh palettes, or
 `origin_palette_catalog(min_colors=2, max_colors=16, family="lcpmgh/colors")`
 to browse the local 2-16 color snapshot without returning every HEX value. Set
 `ORIGIN_MCP_NATURE_PALETTE` or `ORIGIN_MCP_PALETTE` to change the process-wide
-default.
+default. For new Nature table plots, the order is explicit `palette_name`,
+`ORIGIN_MCP_NATURE_PALETTE`, `ORIGIN_MCP_PALETTE`, then `lcpmgh_auto`. Set
+`ORIGIN_MCP_NATURE_PALETTE=nature` to use the same editorial colors across figures.
 
 The `screen` preset uses 20 pt titles, ticks and legends, 3 pt lines and
 10 pt markers. The `presentation` preset uses 24 pt titles and 3.5 pt lines.
@@ -311,10 +325,9 @@ to label width and chart footprint, with a single minor subdivision. Datetime
 axes preserve Origin's date labels and use six temporal anchors; categorical
 axes preserve their category positions. Dual-Y plots format the two numeric
 scales independently, then use the smaller shared target tick count so the left
-and right major ticks stay visually aligned. A light horizontal major grid aids
-value comparison on line, scatter, bar, box, and generic Cartesian plots;
-vertical and minor grids remain hidden, and specialized heatmap, surface, and
-polar axes retain their own scale behavior. Standard Cartesian plots keep the
+and right major ticks stay visually aligned. Nature hides grid lines. The
+`origin_default` style uses a light horizontal grid for Cartesian comparisons.
+Heatmap, surface and polar axes retain their own scale behavior. Standard Cartesian plots keep the
 top frame line but suppress duplicate top-axis major and minor ticks. Long
 numeric tick labels reserve additional left or right page margin automatically.
 Plots with long categorical X labels remain vertically oriented; their page
@@ -344,7 +357,7 @@ Each graph response includes `visual_defaults` with the selected values and the
 reason for every choice. Explicit `show_legend` and `palette_name` arguments
 take precedence.
 
-When `style_mode="nature"` and no palette is specified, table plotting uses
+When `style_mode="nature"` and no palette is configured, table plotting uses
 `lcpmgh_auto` to choose an installed lcpmgh/colors palette whose color count
 matches the number of plotted series. Exact-count candidates that pass the
 accessibility preflight are preferred, then ranked by minimum and average OKLab
@@ -357,9 +370,8 @@ dual-Y plots keep the template colors unless you supply `palette_name`. For
 example, `palette_name="nature"` changes the series colors while preserving
 the template typography.
 
-Grouped columns reserve space for the legend on the right. Automatic labels
-on small scatter plots and single-series columns use 16 pt in the default
-style. When nearby scatter labels or line endpoints would overlap, Origin MCP
+Grouped columns reserve space for the legend on the right. In `origin_default` mode,
+automatic labels on small scatter plots and single-series columns use 16 pt. When nearby scatter labels or line endpoints would overlap, Origin MCP
 omits that set of labels. Dual-Y endpoint comparisons use the position on
 each axis so different units can share a panel.
 

@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 
 from .chart_palette import normalize_chart_type
-from .nature_style_profiles import resolve_nature_style_profile
+from .nature_style_profiles import configured_palette, resolve_nature_style_profile
 from .text_format import humanize_field_name, infer_axis_title, infer_series_labels
 
 DEFAULT_HEATMAP_COLORMAP = "viridis"
@@ -97,9 +97,12 @@ def resolve_visual_defaults(
     if palette_name is not None:
         palette = _decision(palette_name, "explicit_user_value", "user")
     elif style_mode == "nature":
+        preferred = configured_palette()
         palette = _decision(
-            "lcpmgh_auto",
-            "match_an_installed_lcpmgh_palette_to_the_series_count",
+            preferred or "lcpmgh_auto",
+            "configured_palette"
+            if preferred
+            else "match_an_installed_lcpmgh_palette_to_the_series_count",
         )
     else:
         palette = _decision(None, "preserve_origin_or_template_palette")
@@ -153,6 +156,8 @@ def resolve_visual_defaults(
         legend_position = _decision("inside_upper_right", "stable_compact_anchor")
 
     symbol_size, density_transparency = _density_defaults(context)
+    if style_mode == "nature" and symbol_size["reason"] == "sparse_points":
+        symbol_size = _decision(resolve_nature_style_profile().symbol_size, "nature_sparse_marks")
     transparency = _resolve_transparency_default(
         density_transparency,
         explicit=mark_transparency,
@@ -305,7 +310,9 @@ def resolve_visual_defaults(
             float(y2_scale["to"]),
             float(y2_scale["step"]),
         )
-    x_major_grid, y_major_grid = _grid_defaults(context)
+    x_major_grid, y_major_grid = (
+        (False, False) if style_mode == "nature" else _grid_defaults(context)
+    )
     left_margin = _tick_label_margin(y_min, y_max, y_format, y_decimals)
     y2_margin = _tick_label_margin(y2_min, y2_max, y2_format, y2_decimals)
     temporal_endpoint_margin = 0.1 if context.x_is_datetime else None
@@ -326,6 +333,7 @@ def resolve_visual_defaults(
         annotation_font_reason = "quiet_annotation_typography"
     data_labels = _data_label_defaults(
         context,
+        quiet_series=style_mode == "nature",
         y_min=y_min,
         y_max=y_max,
         font_size=annotation_font_size,
@@ -390,6 +398,7 @@ def resolve_visual_defaults(
         "generic": 1.4,
     }
     return {
+        "style_mode": style_mode,
         "mode": "conservative",
         "context": asdict(context),
         "legend": {
@@ -521,6 +530,8 @@ def resolve_visual_defaults(
                 y_major_grid,
                 "support_value_comparison"
                 if y_major_grid
+                else "quiet_nature_background"
+                if style_mode == "nature"
                 else "non_cartesian_or_cell_encoded_chart",
             ),
             "y2_major_grid": _decision(False, "avoid_duplicate_dual_y_grid_lines"),
@@ -1038,6 +1049,7 @@ def _labels_overlap(
 def _data_label_defaults(
     context: VisualContext,
     *,
+    quiet_series: bool,
     y_min: float | None,
     y_max: float | None,
     font_size: int,
@@ -1061,6 +1073,8 @@ def _data_label_defaults(
         reason = "no_numeric_values_to_label"
     elif _is_3d_variant(context.chart_variant):
         reason = "three_dimensional_labels_require_view_specific_layout"
+    elif quiet_series and context.chart_type in {"line", "scatter"}:
+        reason = "keep_nature_series_clear_of_automatic_labels"
     elif context.raw_chart_type == "histogram":
         reason = "histogram_shape_is_clearer_without_bin_labels"
     elif context.chart_type == "bar":

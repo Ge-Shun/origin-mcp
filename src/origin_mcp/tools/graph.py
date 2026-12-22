@@ -1108,6 +1108,7 @@ def origin_add_graph_label(
     left: int | None = None,
     top: int | None = None,
     font_size: int | None = None,
+    font_family: str | None = None,
 ) -> dict[str, Any]:
     """Add a text label to a graph layer."""
 
@@ -1122,6 +1123,7 @@ def origin_add_graph_label(
                 left=left,
                 top=top,
                 font_size=font_size,
+                font_family=font_family,
             ),
         )
     )

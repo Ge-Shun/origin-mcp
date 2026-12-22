@@ -4,6 +4,7 @@ from typing import Any
 
 from origin_mcp.bridge_client import request_bridge
 from origin_mcp.diagnostics import collect_diagnostics, read_bridge_status
+from origin_mcp.nature_style_profiles import configured_palette, default_plot_style
 
 from ._shared import (
     COMPACT_TOOL_NAMES,
@@ -451,7 +452,7 @@ def origin_bridge_plot_table(
     y_error_col: str | int | None = None,
     x_error_col: str | int | None = None,
     show_legend: bool = True,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
     host: str | None = None,
@@ -461,6 +462,7 @@ def origin_bridge_plot_table(
 ) -> dict[str, Any]:
     """Create a table-backed plot through the Origin GUI bridge."""
 
+    resolved_style = style_mode or default_plot_style(template)
     return _bridge_call(
         "plot_table",
         {
@@ -486,8 +488,9 @@ def origin_bridge_plot_table(
             "y_error_col": y_error_col,
             "x_error_col": x_error_col,
             "show_legend": show_legend,
-            "style_mode": style_mode,
-            "palette_name": palette_name,
+            "style_mode": resolved_style,
+            "palette_name": palette_name
+            or (configured_palette() if resolved_style == "nature" else None),
             "export_path": export_path,
         },
         host=host,

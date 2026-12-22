@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from origin_mcp.models import PlotStyleMode, PlotTableRequest
+from origin_mcp.nature_style_profiles import default_plot_style
 
 from ._shared import (
     _export_inspection,
@@ -151,7 +152,7 @@ def origin_plot_auto(
     title: str | None = None,
     x_label: str | None = None,
     y_label: str | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
 ) -> dict[str, Any]:
@@ -187,7 +188,7 @@ def origin_plot_auto(
                 title=title,
                 x_label=x_label,
                 y_label=y_label,
-                style_mode=style_mode,
+                style_mode=style_mode or default_plot_style(),
                 palette_name=palette_name,
                 export_path=Path(export_path) if export_path else None,
             ),
@@ -233,7 +234,7 @@ def origin_plot_chart_atlas(
     title: str | None = None,
     x_label: str | None = None,
     y_label: str | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     palette_role: str | None = None,
     palette_name: str | None = None,
     export_path: str | None = None,
@@ -264,7 +265,7 @@ def origin_plot_chart_atlas(
                 title=title,
                 x_label=x_label,
                 y_label=y_label,
-                style_mode=style_mode,
+                style_mode=style_mode or default_plot_style(),
                 palette_role=palette_role,
                 palette_name=palette_name,
                 export_path=Path(export_path) if export_path else None,

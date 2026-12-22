@@ -577,6 +577,25 @@ def test_bridge_proxy_deserializes_origin_client_refs() -> None:
     assert worksheet_graph[1].as_dict()["graph_name"] == "Graph1"
 
 
+def test_bridge_forwards_configured_palette_only_for_nature(monkeypatch) -> None:
+    class PaletteClient(FakeOriginClient):
+        def plot_table(self, **kwargs: Any) -> dict[str, Any]:
+            return {"palette": kwargs.get("palette_name")}
+
+    monkeypatch.setenv("ORIGIN_MCP_NATURE_PALETTE", "nature")
+    monkeypatch.setenv("ORIGIN_MCP_PALETTE", "lcpmgh_auto")
+    with running_bridge(fake_client=PaletteClient()) as server:
+        proxy = bridge_proxy(server)
+        assert proxy.plot_table(style_mode="nature")["palette"] == "nature"
+        assert (
+            proxy.plot_table(style_mode="nature", palette_name="lcpmgh_auto")["palette"]
+            == "lcpmgh_auto"
+        )
+        assert proxy.plot_table(style_mode="origin_default")["palette"] is None
+        monkeypatch.delenv("ORIGIN_MCP_NATURE_PALETTE")
+        assert proxy.plot_table(style_mode="nature")["palette"] == "lcpmgh_auto"
+
+
 def test_bridge_proxy_routes_generic_graph_editing_method() -> None:
     class GraphEditingClient(FakeOriginClient):
         def format_graph(self, **kwargs: Any) -> dict[str, Any]:

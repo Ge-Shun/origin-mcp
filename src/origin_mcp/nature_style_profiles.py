@@ -2,10 +2,22 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import asdict, dataclass
 from typing import Any
 
 from .errors import OriginOperationError
+
+
+def default_plot_style(template: str | None = None) -> str:
+    """Resolve omitted styles before crossing the MCP-to-Origin process boundary."""
+    if template:
+        return "origin_default"
+    return os.getenv("ORIGIN_MCP_DEFAULT_STYLE", "").strip().lower() or "nature"
+
+
+def configured_palette() -> str | None:
+    return os.getenv("ORIGIN_MCP_NATURE_PALETTE") or os.getenv("ORIGIN_MCP_PALETTE") or None
 
 
 @dataclass(frozen=True)

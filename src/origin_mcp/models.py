@@ -6,6 +6,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from .nature_style_profiles import default_plot_style
+
 MAX_RESPONSE_ROWS = 10_000
 
 
@@ -101,6 +103,13 @@ class CsvImportRequest(TableImportRequest):
 
 
 class PlotTableRequest(TableImportRequest):
+    @model_validator(mode="before")
+    @classmethod
+    def preserve_explicit_template(cls, data: Any) -> Any:
+        if isinstance(data, dict) and data.get("template") and "style_mode" not in data:
+            return {**data, "style_mode": "origin_default"}
+        return data
+
     x_col: str | int | None = Field(
         default=None,
         description="Column name or zero-based index to use as X. Defaults to the first column.",
@@ -139,7 +148,7 @@ class PlotTableRequest(TableImportRequest):
         ),
     )
     style_mode: PlotStyleMode = Field(
-        default=PlotStyleMode.origin_default,
+        default_factory=lambda: PlotStyleMode(default_plot_style()),
         description=(
             "Graph styling policy. origin_default/template/theme/none preserve Origin template "
             "defaults; nature applies origin-mcp styling after plotting."
@@ -534,8 +543,17 @@ class FigureAnnotationSpec(BaseModel):
 
 
 class FigureStyleSpec(BaseModel):
-    theme: Literal["origin_default", "template", "theme", "none", "nature"] = "origin_default"
+    @model_validator(mode="before")
+    @classmethod
+    def preserve_explicit_template(cls, data: Any) -> Any:
+        if isinstance(data, dict) and data.get("template") and "theme" not in data:
+            return {**data, "theme": "origin_default"}
+        return data
+
     template: str | None = None
+    theme: Literal["origin_default", "template", "theme", "none", "nature"] = Field(
+        default_factory=default_plot_style, validate_default=True
+    )
     font_family: str | None = None
     annotation_font_size: int | None = Field(default=None, gt=0)
     palette_role: str | None = None

@@ -21,8 +21,7 @@ in testing; real-workflow feedback and contributions are welcome.
 - Create and refine 2D, 3D, contour, statistical, and specialized plots.
 - Run fitting, signal processing, statistics, Peak Analyzer, and batch workflows.
 - Manage projects, folders, Notes, templates, analysis operations, and graph layouts.
-- Build publication figures with reusable templates, palettes, and an optional
-  [Nature-style preset](docs/tools.md#palette-catalog).
+- New table plots use the [Nature preset](docs/tools.md#palette-catalog) by default. Choose a palette or supply a custom template.
 
 ## Quick Start
 
@@ -101,6 +100,11 @@ Restart Origin and the MCP client, click **Origin MCP Bridge Start**, and run
 `origin-mcp status` to compare versions. Existing registered buttons can be reused.
 
 ## Documentation
+
+New plots select colors by series count. Set `ORIGIN_MCP_NATURE_PALETTE=nature`
+in the MCP server environment to use the bundled editorial palette, or
+`ORIGIN_MCP_DEFAULT_STYLE=origin_default` to use Origin styling. Restart the
+server after changes. Per-call `style_mode` and `palette_name` take precedence.
 
 Use the [journal export workflow](docs/tools.md#journal-png-export) to prepare 89 mm or 183 mm PNGs with scaled text, lines and markers.
 

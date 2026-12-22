@@ -9,6 +9,7 @@ from .. import template_library
 from ..chart_router import profile_table
 from ..chart_router import recommend_chart as recommend_chart_route
 from ..errors import OriginOperationError
+from ..nature_style_profiles import default_plot_style
 from ..template_library import TemplateRecord
 from ..visual_defaults import decision_value
 from .base import GraphRef, WorksheetRef, _OriginClientBase
@@ -90,7 +91,7 @@ class _PlotRoutingMixin(_OriginClientBase):
         title: str | None = None,
         x_label: str | None = None,
         y_label: str | None = None,
-        style_mode: str = "origin_default",
+        style_mode: str | None = None,
         palette_name: str | None = None,
         export_path: Path | None = None,
     ) -> dict[str, Any]:
@@ -111,7 +112,7 @@ class _PlotRoutingMixin(_OriginClientBase):
             na_values=na_values,
         )
         selected = recommendation["selected"]
-        style_mode_actual = self._normalize_style_mode(style_mode)
+        style_mode_actual = self._normalize_style_mode(style_mode or default_plot_style())
         if selected.get("plot_type_id"):
             worksheet, graph, command = self.plot_table_by_id(
                 path=path,
@@ -217,7 +218,7 @@ class _PlotRoutingMixin(_OriginClientBase):
         title: str | None = None,
         x_label: str | None = None,
         y_label: str | None = None,
-        style_mode: str = "origin_default",
+        style_mode: str | None = None,
         palette_role: str | list[str] | None = None,
         palette_name: str | None = None,
         export_path: Path | None = None,
@@ -228,8 +229,7 @@ class _PlotRoutingMixin(_OriginClientBase):
                 f"Chart atlas intent {route['intent']!r} requires an Origin matrix range."
             )
         route_palette = palette_role if palette_role is not None else route.get("palette_role")
-        style_mode_actual = self._normalize_style_mode(style_mode)
-        initial_style = "origin_default" if style_mode_actual == "nature" else style_mode_actual
+        style_mode_actual = self._normalize_style_mode(style_mode or default_plot_style())
         worksheet: WorksheetRef
         graph: GraphRef
         command: dict[str, Any] | None = None
@@ -260,7 +260,7 @@ class _PlotRoutingMixin(_OriginClientBase):
                 title=title,
                 x_label=x_label,
                 y_label=y_label,
-                style_mode=initial_style,
+                style_mode=style_mode_actual,
                 palette_name=palette_name,
                 export_path=export_path,
             )
@@ -286,7 +286,7 @@ class _PlotRoutingMixin(_OriginClientBase):
                 z_col=z_col,
                 y_error_col=y_error_col,
                 x_error_col=x_error_col,
-                style_mode=initial_style,
+                style_mode=style_mode_actual,
                 palette_name=palette_name,
                 export_path=export_path,
             )
@@ -298,6 +298,7 @@ class _PlotRoutingMixin(_OriginClientBase):
                 graph_name=graph.graph_name,
                 chart_type=str(route["chart_type"]),
                 palette_role=route_palette,
+                show_legend=bool(y_cols and len(y_cols) > 1),
                 palette_name=palette_name,
                 transparency=resolved_transparency if resolved_transparency is not None else 0.0,
             )
@@ -465,9 +466,10 @@ class _PlotRoutingMixin(_OriginClientBase):
             except OSError:
                 pass
         discovered = self._discover_template_files(search_dirs, max_templates=max_templates)
+        default_style = self._normalize_style_mode(default_plot_style())
         return {
-            "style_mode_default": "origin_default",
-            "preserves_origin_defaults": True,
+            "style_mode_default": default_style,
+            "preserves_origin_defaults": default_style == "origin_default",
             "origin_version": capabilities.get("origin_version"),
             "originpro_version": capabilities.get("originpro_version"),
             "originext_version": capabilities.get("originext_version"),
@@ -483,7 +485,7 @@ class _PlotRoutingMixin(_OriginClientBase):
             "style_modes": {
                 "origin_default": (
                     "Use the resolved Origin graph template and preserve the user's Origin "
-                    "template/theme defaults. This is the default."
+                    "template/theme defaults."
                 ),
                 "template": "Alias for origin_default; pass template to force a template.",
                 "theme": "Alias for origin_default; Origin applies its configured theme/template.",

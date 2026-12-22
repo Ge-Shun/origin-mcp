@@ -140,6 +140,7 @@ class _GraphStyleMixin(_OriginClientBase):
         styled_plots = 0
         applied_roles: list[str] = []
         roles = self._palette_roles(palette_role, total_plots, palette_name_actual)
+        safe_font = self._escape_labtalk(font_family)
         global_plot_index = 0
         for index in indexes:
             layer = self._graph_layer(graph, index)
@@ -149,8 +150,10 @@ class _GraphStyleMixin(_OriginClientBase):
                     self._set_nature_plot_line_width(plot, actual_line_width)
                 if actual_symbol_size is not None:
                     self._set_nature_plot_symbol_size(plot, actual_symbol_size)
-                if print_scale and callable(getattr(plot, "set_cmd", None)):
-                    self._set_plot_command(plot, f"-qs {tick_label_size}")
+                if callable(getattr(plot, "set_cmd", None)):
+                    self._set_plot_command(plot, f"-qf font({safe_font})")
+                    if print_scale:
+                        self._set_plot_command(plot, f"-qs {tick_label_size}")
                 role = roles[global_plot_index]
                 color = (
                     semantic_palette[role] if role else palette[global_plot_index % len(palette)]
@@ -172,18 +175,20 @@ class _GraphStyleMixin(_OriginClientBase):
                 global_plot_index += 1
             styled_plots += len(plots)
 
-        safe_font = self._escape_labtalk(font_family)
         script_parts = (
             [f'win -a "{self._escape_labtalk(graph_name_actual)}";'] if graph_name_actual else []
         )
+        axis_width = round(0.6 / print_scale, 2) if print_scale else 1.5
         for index in indexes:
             layer = self._graph_layer(graph, index)
             x_title = self._nature_axis_title_text(layer, "x", safe_font)
             y_title = self._nature_axis_title_text(layer, "y", safe_font)
             plot_count = len(self._layer_plots(layer))
+            script_parts.append(f"layer -s {index + 1};")
+            if index == 0:
+                script_parts.append("layer.color=color(white);")
             script_parts.extend(
                 [
-                    f"layer -s {index + 1};",
                     f"layer.x.label.font=font({safe_font});",
                     f"layer.y.label.font=font({safe_font});",
                     f"layer.x.ticklabel.font=font({safe_font});",
@@ -198,8 +203,10 @@ class _GraphStyleMixin(_OriginClientBase):
                     f'yl.text$="{y_title}";',
                     f"xb.fsize={axis_title_size};",
                     f"yl.fsize={axis_title_size};",
-                    f"layer.x.ticks.len={tick_length};",
-                    f"layer.y.ticks.len={tick_length};",
+                    "layer.x.grid.show=0; layer.y.grid.show=0;",
+                    "layer.x.ticks=10; layer.y.ticks=10;",
+                    f"layer.x.thickness={axis_width}; layer.y.thickness={axis_width};",
+                    f"layer.x.ticklength={tick_length}; layer.y.ticklength={tick_length};",
                 ]
             )
             if actual_line_width is not None:
@@ -644,6 +651,7 @@ class _GraphStyleMixin(_OriginClientBase):
                         panel_label,
                         graph_name=graph_name_actual,
                         layer_index=index,
+                        font_family="Arial",
                         name="PanelLabel",
                         left=5,
                         top=5,
@@ -656,6 +664,7 @@ class _GraphStyleMixin(_OriginClientBase):
                         channel_label,
                         graph_name=graph_name_actual,
                         layer_index=index,
+                        font_family="Arial",
                         name="ChannelLabel",
                         left=5,
                         top=28,
@@ -668,6 +677,7 @@ class _GraphStyleMixin(_OriginClientBase):
                         scale_bar_label,
                         graph_name=graph_name_actual,
                         layer_index=index,
+                        font_family="Arial",
                         name="ScaleBarLabel",
                         left=72,
                         top=88,
@@ -680,6 +690,7 @@ class _GraphStyleMixin(_OriginClientBase):
                         dynamic_range_label,
                         graph_name=graph_name_actual,
                         layer_index=index,
+                        font_family="Arial",
                         name="DynamicRangeLabel",
                         left=72,
                         top=5,
@@ -690,7 +701,7 @@ class _GraphStyleMixin(_OriginClientBase):
         for index in indexes:
             script_parts.append(f"layer -s {index + 1};")
             if dark_panel:
-                script_parts.extend(["page.color=1;", "layer.color=1;"])
+                script_parts.append("layer.color=1;")
         script = " ".join(script_parts)
         result = self.run_labtalk(script) if script_parts else {"result": None}
         response = {

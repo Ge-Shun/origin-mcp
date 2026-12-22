@@ -391,6 +391,15 @@ class OriginBridgeProxy:
             raise AttributeError(name)
 
         def call(*args: Any, **kwargs: Any) -> Any:
+            # Origin runs separately and may not inherit the MCP client's environment.
+            if kwargs.get("palette_name") is None and (
+                name == "apply_nature_style"
+                or (name.startswith("plot_") and kwargs.get("style_mode") == "nature")
+            ):
+                from .nature_style_profiles import configured_palette
+
+                if palette := configured_palette():
+                    kwargs["palette_name"] = palette
             response = _shared_client(self._config).request(
                 "call_client",
                 {

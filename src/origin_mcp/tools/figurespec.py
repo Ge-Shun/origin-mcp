@@ -351,6 +351,7 @@ def _create_base_graph(
             y2_label=right_layer.y.title,
             plot_type=plot_type,
             style_mode=_style_mode(spec),
+            palette_name=spec.style.palette_name,
             export_path=None,
         )
         return (
@@ -1484,6 +1485,7 @@ def _apply_annotations(
                     graph_name=graph_name,
                     layer_index=layer_indexes[layer.id],
                     name=f"{layer.id}_panel_tag",
+                    font_family=_legend_font(spec),
                     font_size=annotation_font_size,
                 )
             )
@@ -1508,6 +1510,7 @@ def _apply_annotations(
                     graph_name=graph_name,
                     layer_index=layer_index,
                     name=annotation.id,
+                    font_family=annotation.style.get("font_family") or _legend_font(spec),
                     font_size=int(annotation.style.get("font_size") or annotation_font_size),
                 )
             )

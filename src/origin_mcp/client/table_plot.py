@@ -8,6 +8,7 @@ import numpy as np
 
 from .. import template_library
 from ..errors import OriginMcpError, OriginOperationError
+from ..nature_style_profiles import default_plot_style
 from ..text_format import humanize_field_name
 from ..visual_defaults import (
     automatic_histogram_bin_width,
@@ -56,7 +57,7 @@ class _TablePlotMixin(_OriginClientBase):
         sheet_name: str | None = None,
         excel_sheet: str | int | None = 0,
         graph_name: str | None = None,
-        style_mode: str = "origin_default",
+        style_mode: str | None = None,
         palette_name: str | None = None,
         export_path: Path | None = None,
     ) -> tuple[WorksheetRef, GraphRef]:
@@ -98,7 +99,7 @@ class _TablePlotMixin(_OriginClientBase):
         y_error_col: str | int | None = None,
         x_error_col: str | int | None = None,
         show_legend: bool | None = None,
-        style_mode: str = "origin_default",
+        style_mode: str | None = None,
         palette_name: str | None = None,
         histogram_bin_width: float | str | None = None,
         export_path: Path | None = None,
@@ -136,7 +137,7 @@ class _TablePlotMixin(_OriginClientBase):
         )
         df = self._coerce_x_datetime(df, x_name)
 
-        style_mode_actual = self._normalize_style_mode(style_mode)
+        style_mode_actual = self._normalize_style_mode(style_mode or default_plot_style(template))
         if palette_name is not None:
             self._normalize_palette_name(palette_name)
         actual_book_name = book_name or (
@@ -289,7 +290,7 @@ class _TablePlotMixin(_OriginClientBase):
         y2_label: str | None = None,
         plot_type: str = "line",
         show_legend: bool | None = None,
-        style_mode: str = "origin_default",
+        style_mode: str | None = None,
         palette_name: str | None = None,
         export_path: Path | None = None,
     ) -> tuple[WorksheetRef, GraphRef]:
@@ -318,7 +319,7 @@ class _TablePlotMixin(_OriginClientBase):
         y1_names = [self._resolve_column(columns, col, default_index=1) for col in y1_cols]
         y2_names = [self._resolve_column(columns, col, default_index=1) for col in y2_cols]
         df = self._coerce_x_datetime(df, x_name)
-        style_mode_actual = self._normalize_style_mode(style_mode)
+        style_mode_actual = self._normalize_style_mode(style_mode or default_plot_style())
         if palette_name is not None:
             self._normalize_palette_name(palette_name)
         visual_defaults = resolve_visual_defaults(
@@ -485,7 +486,7 @@ class _TablePlotMixin(_OriginClientBase):
         x_label: str | None = None,
         y_label: str | None = None,
         show_legend: bool | None = None,
-        style_mode: str = "origin_default",
+        style_mode: str | None = None,
         palette_name: str | None = None,
         colormap: str | None = None,
         histogram_bin_width: float | str | None = None,
@@ -508,7 +509,7 @@ class _TablePlotMixin(_OriginClientBase):
 
         columns = [str(col) for col in df.columns]
         selected = self._resolve_selected_columns(columns, selected_cols)
-        style_mode_actual = self._normalize_style_mode(style_mode)
+        style_mode_actual = self._normalize_style_mode(style_mode or default_plot_style(template))
         chart_type = self._nature_chart_type_for_plot_id(plot_type_id, template)
         axis_x_name, axis_y_names = self._plot_type_axis_fields(selected, plot_type_id)
         if axis_x_name in columns:
@@ -572,7 +573,7 @@ class _TablePlotMixin(_OriginClientBase):
                 title=title,
                 x_label=x_label,
                 y_label=y_label,
-                style_mode=style_mode,
+                style_mode=style_mode_actual,
                 palette_name=decision_value(smart_defaults, "palette_name"),
                 show_legend=show_legend_actual,
                 smart_defaults=smart_defaults,
@@ -1403,6 +1404,11 @@ class _TablePlotMixin(_OriginClientBase):
                         graph_name=graph_name,
                         show_frame=False,
                         position=position,
+                        **(
+                            {"margin_percent": 4.0, "font_family": "Arial"}
+                            if defaults.get("style_mode") == "nature"
+                            else {}
+                        ),
                     )
                 except OriginMcpError as exc:
                     legend_result = {"warning": str(exc), "position": position}

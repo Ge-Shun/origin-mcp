@@ -263,7 +263,7 @@ def origin_plot_3d_vector(
     graph_name: str | None = None,
     title: str | None = None,
     export_path: str | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
 ) -> dict[str, Any]:
     """Create a 3D vector plot from table data."""
 
@@ -303,7 +303,7 @@ def origin_plot_waterfall(
     graph_name: str | None = None,
     title: str | None = None,
     export_path: str | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
 ) -> dict[str, Any]:
     """Create a 3D waterfall/walls plot from table data."""
 
@@ -317,7 +317,7 @@ def origin_plot_3d_ribbon(
     graph_name: str | None = None,
     title: str | None = None,
     export_path: str | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
 ) -> dict[str, Any]:
     """Create a 3D ribbon plot from table data."""
 
@@ -331,7 +331,7 @@ def origin_plot_3d_bars(
     graph_name: str | None = None,
     title: str | None = None,
     export_path: str | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
 ) -> dict[str, Any]:
     """Create a 3D bar plot from table data."""
 
@@ -345,7 +345,7 @@ def origin_plot_3d_errorbar(
     graph_name: str | None = None,
     title: str | None = None,
     export_path: str | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
 ) -> dict[str, Any]:
     """Create a 3D scatter plot with error bars from table data."""
 
@@ -458,7 +458,7 @@ def _pti(
     graph_name: str | None,
     title: str | None,
     export_path: str | None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     show_legend: bool | None = None,
     palette_name: str | None = None,
 ) -> dict[str, Any]:
@@ -501,7 +501,7 @@ def origin_plot(
     graph_name: str | None = None,
     title: str | None = None,
     export_path: str | None = None,
-    style_mode: str = "origin_default",
+    style_mode: str | None = None,
     show_legend: bool | None = None,
     palette_name: str | None = None,
 ) -> dict[str, Any]:

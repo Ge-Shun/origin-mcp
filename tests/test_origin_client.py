@@ -1539,7 +1539,9 @@ def test_plot_table_reports_origin_default_style(
     monkeypatch.setattr(client, "_new_graph", lambda **_kwargs: graph)
     monkeypatch.setattr(client, "_rescale", lambda _layer: None)
 
-    worksheet, graph_ref = client.plot_table(path=path, kind="scatter", show_legend=False)
+    worksheet, graph_ref = client.plot_table(
+        style_mode="origin_default", path=path, kind="scatter", show_legend=False
+    )
 
     assert worksheet.rows == 1
     assert graph_ref.template == "scatter"
@@ -1607,6 +1609,7 @@ def test_plot_table_reuses_named_graph_and_stable_data_sheet(
     monkeypatch.setattr(client, "_rescale", lambda _layer: None)
 
     worksheet, graph_ref = client.plot_table(
+        style_mode="origin_default",
         path=path,
         kind="line",
         graph_name="NamedLine",
@@ -1636,6 +1639,7 @@ def test_plot_table_groups_multi_y_column_plots(
     monkeypatch.setattr(client, "_rescale", lambda _layer: None)
 
     client.plot_table(
+        style_mode="origin_default",
         path=path,
         kind="column",
         x_col="month",
@@ -2052,6 +2056,7 @@ def test_plot_table_exports_by_graph_name(
     )
 
     _worksheet, graph_ref = client.plot_table(
+        style_mode="origin_default",
         path=path,
         kind="line",
         graph_name="NamedLine",
@@ -2132,7 +2137,7 @@ def test_default_plot_config_discovers_user_templates(tmp_path: Path) -> None:
 
     config = client.default_plot_config(max_templates=10)
 
-    assert config["style_mode_default"] == "origin_default"
+    assert config["style_mode_default"] == "nature"
     assert config["default_templates"]["scatter"] == "scatter"
     assert config["template_search_paths"]["user_files"] == str(tmp_path)
     assert config["templates"]["discovered"][0]["name"] == "CustomLine"
@@ -2784,7 +2789,7 @@ def test_plot_auto_prefers_3d_scatter_for_3d_xyz_intent(
     assert result["recommendation"]["selected"]["chart"] == "3d_scatter"
 
 
-def test_plot_chart_atlas_defaults_to_origin_style_and_regression(
+def test_plot_chart_atlas_explicit_origin_style_and_regression(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -2823,6 +2828,7 @@ def test_plot_chart_atlas_defaults_to_origin_style_and_regression(
     result = client.plot_chart_atlas(
         path=path,
         intent="correlation",
+        style_mode="origin_default",
         x_col="x",
         y_cols=["y"],
     )
@@ -2836,7 +2842,7 @@ def test_plot_chart_atlas_defaults_to_origin_style_and_regression(
     assert result["graph"]["style_mode"] == "origin_default"
 
 
-def test_plot_chart_atlas_applies_nature_only_when_requested(
+def test_plot_chart_atlas_uses_nature_for_initial_visual_defaults(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -2873,7 +2879,7 @@ def test_plot_chart_atlas_applies_nature_only_when_requested(
         style_mode="nature",
     )
 
-    assert calls["plot_table"]["style_mode"] == "origin_default"
+    assert calls["plot_table"]["style_mode"] == "nature"
     assert calls["style"]["palette_role"] == "hero"
     assert calls["style"]["transparency"] == 55.0
     assert result["graph"]["style_mode"] == "nature"
@@ -2893,6 +2899,7 @@ def test_apply_image_panel_style_adds_panel_metadata(
         lambda script: scripts.append(script) or {"result": True},
     )
 
+    monkeypatch.setattr(client, "_safe_eval", lambda expr: 109 if expr == "font(Arial)" else None)
     result = client.apply_image_panel_style(
         graph_name="Graph1",
         panel_label="A",
@@ -2913,7 +2920,8 @@ def test_apply_image_panel_style_adds_panel_metadata(
         item for item in result["diagnostics"]["checklist"] if item["name"] == "scale_bar"
     )
     assert scale_bar["passed"] is True
-    assert "page.color=1;" in scripts[-1]
+    assert "layer.color=1;" in scripts[-1]
+    assert labels_by_text["A"].properties["font"] == 109
 
 
 def test_normalize_style_mode_accepts_nature_aliases() -> None:
@@ -4235,8 +4243,8 @@ def test_plot_dual_y_infers_separate_concise_axis_titles(
     assert right.axis("y").title == "Pressure (kPa)"
     assert left.group_calls == 0
     assert right.group_calls == 0
-    assert [plot.line_width for plot in left.plot_list()] == [2.5, 2.5]
-    assert [plot.line_width for plot in right.plot_list()] == [2.5, 2.5]
+    assert [plot.line_width for plot in left.plot_list()] == [3.0, 3.0]
+    assert [plot.line_width for plot in right.plot_list()] == [3.0, 3.0]
     assert graph_ref.visual_defaults is not None
     assert graph_ref.visual_defaults["axes"]["y2_title"]["value"] == "Pressure (kPa)"
     assert graph_ref.visual_defaults["legend"]["series_labels"]["value"] == [

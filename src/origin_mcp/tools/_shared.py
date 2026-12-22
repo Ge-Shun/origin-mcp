@@ -342,10 +342,7 @@ _COMMON_PARAMETER_DESCRIPTIONS = {
     "start_col": "Column name or zero-based column index at which writing begins.",
     "start_row": "Zero-based worksheet row at which reading begins.",
     "status_path": "Optional bridge status-file path override used by diagnostics.",
-    "style_mode": (
-        "Graph styling policy: origin_default preserves the Origin template; nature applies "
-        "the origin-mcp scientific preset."
-    ),
+    "style_mode": "Use nature (default) or origin_default to keep the Origin template.",
     "task_id": "Background task identifier returned by origin_bridge_submit_task.",
     "timeout": "Bridge request timeout in seconds; null uses the configured default.",
     "title": "Optional Origin page long name or graph title.",
