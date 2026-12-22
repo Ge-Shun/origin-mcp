@@ -401,23 +401,28 @@ class _WorksheetMixin(_OriginClientBase):
         df = self._rows_to_dataframe(rows, columns)
         if df.empty:
             raise OriginOperationError("No worksheet rows were provided.")
-        wks = (
-            self._new_sheet(book_name=book_name, sheet_name=sheet_name)
-            if create
-            else self._find_sheet(book_name=book_name, sheet_name=sheet_name)
-        )
+        if create:
+            wks, created = self._find_or_create_sheet(book_name, sheet_name)
+        else:
+            wks = self._find_sheet(book_name=book_name, sheet_name=sheet_name)
+            created = False
         from_df = getattr(wks, "from_df", None)
         if not callable(from_df):
             raise OriginOperationError("The worksheet object does not support from_df().")
-        try:
-            from_df(df, c1=start_col)
-        except TypeError:
-            from_df(df)
-        # When writing from the first column, drop any leftover columns (such as
-        # a freshly created sheet's default empty "B") so the book holds exactly
-        # what was written. A non-zero start_col is an append, so leave it.
         if start_col in (0, "0"):
-            self._trim_worksheet_columns(wks, len(df.columns))
+            from_df(df)
+            # Only a freshly created sheet can have disposable template columns.
+            if created:
+                self._trim_worksheet_columns(wks, len(df.columns))
+        else:
+            try:
+                from_df(df, c1=start_col)
+            except TypeError as exc:
+                raise OriginOperationError(
+                    f"Could not write at start_col={start_col!r}. Check the column and "
+                    "originpro support for from_df(c1=...).",
+                    error_code="worksheet_offset_unsupported",
+                ) from exc
         worksheet = self._worksheet_ref(wks, columns=[str(col) for col in df.columns]).as_dict()
         return {"worksheet": worksheet}
 
@@ -1167,11 +1172,18 @@ class _WorksheetMixin(_OriginClientBase):
         return self._worksheet_ref(wks).as_dict()
 
     def _new_sheet(self, book_name: str | None, sheet_name: str | None) -> Any:
+        sheet, _ = self._find_or_create_sheet(book_name, sheet_name)
+        return sheet
+
+    def _find_or_create_sheet(
+        self, book_name: str | None, sheet_name: str | None
+    ) -> tuple[Any, bool]:
         if book_name or sheet_name:
             try:
-                return self._find_sheet(book_name=book_name, sheet_name=sheet_name)
-            except OriginOperationError:
-                pass
+                return self._find_sheet(book_name=book_name, sheet_name=sheet_name), False
+            except OriginOperationError as exc:
+                if exc.error_code != "worksheet_not_found":
+                    raise
 
         op = self.op
         new_sheet = getattr(op, "new_sheet", None)
@@ -1199,7 +1211,7 @@ class _WorksheetMixin(_OriginClientBase):
                     raise OriginOperationError(
                         f"Could not rename worksheet to {sheet_name!r}."
                     ) from exc
-        return wks
+        return wks, True
 
     def _normalize_connector_source(self, source: str) -> str:
         clean_source = str(source).strip()

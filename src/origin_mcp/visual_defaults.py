@@ -243,13 +243,22 @@ def resolve_visual_defaults(
         x_datetime_scale = nice_datetime_scale(x_values, x_major_ticks or 6)
         if x_datetime_scale is not None:
             x_major_ticks = int(x_datetime_scale["tick_count"])
-    elif scalable and not context.x_is_categorical and x_min is not None and x_major_ticks:
+    elif (
+        scalable
+        and context.raw_chart_type != "histogram"
+        and not context.x_is_categorical
+        and x_min is not None
+        and x_major_ticks
+    ):
         x_upper = x_max if x_max is not None else x_min
         x_span = x_upper - x_min
-        anchor_x_zero = x_min >= 0 and x_min <= max(x_span * 0.05, 1e-12)
+        # Columns are centered at the X value. Leave space for both outer half-bars.
+        is_column = context.raw_chart_type in {"column", "c"}
+        half_width = x_span / (2 * max(context.x_unique_count - 1, 1)) if is_column else 0
+        anchor_x_zero = not is_column and 0 <= x_min <= max(x_span * 0.05, 1e-12)
         x_scale = nice_numeric_scale(
-            x_min,
-            x_upper,
+            x_min - half_width,
+            x_upper + half_width,
             x_major_ticks,
             anchor_zero=anchor_x_zero,
         )

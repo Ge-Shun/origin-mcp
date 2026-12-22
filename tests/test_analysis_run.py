@@ -200,3 +200,20 @@ def test_analysis_operation_can_be_read_and_recalculated(fake_client: OriginClie
 def test_analysis_operation_rejects_script_delimiters(fake_client: OriginClient) -> None:
     with pytest.raises(OriginOperationError):
         fake_client.recalculate_analysis("col(1); exit")
+
+
+def test_linear_fit_keeps_first_column_weights(fake_client):
+    fake_client.op.add_book("Data", pd.DataFrame({"Uncertainty": [1, 2], "x": [0, 1], "y": [3, 5]}))
+    fit = FakeLinearFit()
+    fake_client.op.LinearFit = lambda: fit
+    fake_client.linear_fit_result(worksheet="Data", x_col=1, y_col=2, y_error_col=0)
+    assert fit.data[3] == "Uncertainty"
+
+
+def test_linear_fit_rejects_ambiguous_error_column(fake_client, monkeypatch):
+    _seed(fake_client)
+    sheet = fake_client.op.find_sheet("w", "Data")
+    monkeypatch.setattr(sheet, "lt_col_index", lambda name: 2, raising=False)
+    fake_client.op.LinearFit = FakeLinearFit
+    with pytest.raises(OriginOperationError, match="unambiguously"):
+        fake_client.linear_fit_result(worksheet="Data", x_col=1, y_col=2, y_error_col=0)

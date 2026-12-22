@@ -144,3 +144,9 @@ def test_plot_table_by_id_plotxy_route(fake_client: OriginClient, tmp_path: Path
     assert command["command"] == "plotxy"
     assert command["plot_type_id"] == 200
     assert graph.template == "line"
+
+
+@pytest.mark.parametrize("kind", ["scatter", "line", "line_symbol"])
+def test_multi_y_uses_origin_group_styles(fake_client, tmp_path, kind):
+    fake_client.plot_table(path=_xy_csv(tmp_path), kind=kind, x_col="x", y_cols=["y1", "y2"])
+    assert fake_client.op.graphs[-1][0].grouped

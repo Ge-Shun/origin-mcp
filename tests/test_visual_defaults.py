@@ -445,6 +445,19 @@ def test_smart_defaults_leave_specialized_chart_axes_and_grids_untouched() -> No
     assert decision_value(defaults, "axes", "y_major_grid") is False
 
 
+def test_grouped_columns_leave_room_for_outer_bars() -> None:
+    defaults = resolve_visual_defaults(
+        chart_type="column",
+        series_count=2,
+        row_count=4,
+        x_values=[0, 1, 2, 3],
+        y_series=[[1, 2, 3, 4], [2, 3, 4, 5]],
+    )
+    scale = decision_value(defaults, "axes", "x_scale")
+    assert scale["from"] <= -0.5
+    assert scale["to"] >= 3.5
+
+
 def test_histogram_count_axis_uses_integer_ticks_and_zero_baseline() -> None:
     defaults = resolve_visual_defaults(
         chart_type="histogram",

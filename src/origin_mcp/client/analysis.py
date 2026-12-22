@@ -210,7 +210,19 @@ class _AnalysisMixin(_OriginClientBase):
             raise OriginOperationError("originpro.LinearFit is not available.")
         wks = self._find_sheet_from_ref(worksheet)
         fit = linear_fit_cls()
-        fit.set_data(wks, x_col, y_col, err=y_error_col or "")
+        # LinearFit.set_data tests "if err", so passing index 0 drops weighting.
+        if y_error_col == 0:
+            names = self._worksheet_column_names(wks)
+            first = names[0] if names else None
+            lookup = getattr(wks, "lt_col_index", None)
+            if not first or (callable(lookup) and lookup(first) != 1):
+                raise OriginOperationError(
+                    "Cannot resolve the first error column unambiguously. "
+                    "Give it a unique name and pass options.y_error_col by name.",
+                    error_code="invalid_error_column",
+                )
+            y_error_col = first
+        fit.set_data(wks, x_col, y_col, err="" if y_error_col is None else y_error_col)
         options = options or {}
         if "fix_intercept" in options:
             fit.fix_intercept(options["fix_intercept"])

@@ -80,18 +80,33 @@ def test_read_worksheet_validates_bounds(
         fake_client.read_worksheet(**kwargs)
 
 
-def test_write_worksheet_creates_and_trims(fake_client: OriginClient) -> None:
-    # Seed a wider sheet so writing a narrower frame must trim trailing columns.
-    fake_client.op.add_book("Out", pd.DataFrame({"a": [1], "b": [2], "c": [3]}))
+@pytest.mark.parametrize("create", [False, True])
+def test_partial_write_preserves_neighbors(fake_client, monkeypatch, create):
+    sheet = fake_client.op.add_book("Out", pd.DataFrame({"a": [1, 2], "b": [3, 4]}))
 
-    result = fake_client.write_worksheet(
-        rows=[{"a": 1, "b": 2}, {"a": 3, "b": 4}],
-        book_name="Out",
-    )
+    # Origin's from_df writes a rectangle, while FakeWorksheet normally replaces the frame.
+    def write_block(df, c1=0):
+        sheet.from_list2([df["a"].tolist()], col=c1)
 
-    assert result["worksheet"]["columns"] == ["a", "b"]
-    sheet = fake_client.op.find_sheet("w", "Out")
-    assert sheet is not None and list(sheet.to_df().columns) == ["a", "b"]
+    monkeypatch.setattr(sheet, "from_df", write_block)
+    fake_client.write_worksheet(rows=[{"a": 42}], book_name="Out", create=create)
+    assert sheet.to_df().to_dict("list") == {"a": [42, 2], "b": [3, 4]}
+
+
+def test_new_sheet_can_trim_template_columns(fake_client, monkeypatch):
+    trims = []
+    monkeypatch.setattr(fake_client, "_trim_worksheet_columns", lambda wks, n: trims.append(n))
+    fake_client.write_worksheet(rows=[{"a": 42}], create=True)
+    assert trims == [1]
+
+
+def test_unsupported_offset_never_retries_from_column_zero(fake_client, monkeypatch):
+    sheet = fake_client.op.add_book("Out", pd.DataFrame({"a": [1]}))
+    writes = []
+    monkeypatch.setattr(sheet, "from_df", lambda df: writes.append(df))
+    with pytest.raises(OriginOperationError, match="start_col"):
+        fake_client.write_worksheet(rows=[{"b": 42}], book_name="Out", start_col=1)
+    assert not writes
 
 
 def test_write_worksheet_rejects_empty(fake_client: OriginClient) -> None:

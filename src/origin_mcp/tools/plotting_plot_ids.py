@@ -507,11 +507,10 @@ def origin_plot(
 ) -> dict[str, Any]:
     """Create a table-based plot selected by ``kind``.
 
-    A single parameterized entry point for common table plots and the Plot Type
-    ID routes that each also have a dedicated ``origin_plot_*`` tool. For the
-    common line/scatter/line_symbol/column routes, ``selected_cols`` uses the
-    first column as X and the remaining columns as Y. A one-column selection is
-    treated as Y-only. Matrix-range plots still use ``origin_plot_matrix_id``.
+    For line, scatter, line_symbol and column, pass [X, Y1, Y2, ...] using
+    column names or zero-based indexes. A single selected Y uses the file's
+    first column as X. Use origin_plot_auto for routing, origin_view_graph
+    for a temporary preview and origin_export_graph for a saved image.
     """
 
     def run() -> dict[str, Any]:

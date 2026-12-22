@@ -302,6 +302,23 @@ same checks on a Windows self-hosted runner labeled `origin`. The runner must
 have Origin installed and its bridge running; an optional dispatch input adds
 the file-to-figure smoke gate and uploads its report artifacts.
 
+## Test the compact MCP tools in Origin
+
+Use a disposable Origin project with the rebuilt Bridge Start App running.
+The following check adds workbooks and graphs to the open project and leaves
+them available for inspection. It launches the server over stdio, compares
+weighted fits by column name and index, reads back a partial worksheet edit,
+checks the two-series graph and PNG preview, and validates the histogram count axis.
+
+```powershell
+$env:ORIGIN_MCP_TEST_LIVE = "1"
+try {
+    python -m pytest -q tests/test_real_compact.py
+} finally {
+    Remove-Item Env:ORIGIN_MCP_TEST_LIVE
+}
+```
+
 ## Current Limits
 
 The first bridge implementation intentionally uses the Python standard library

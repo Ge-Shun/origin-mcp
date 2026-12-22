@@ -278,7 +278,10 @@ def origin_format_graph(
     show_legend: bool | None = None,
     rescale: bool = True,
 ) -> dict[str, Any]:
-    """Set graph long name, axis labels, legend visibility, and optional rescale."""
+    """Edit the named graph or the active graph, then preview with origin_view_graph.
+
+    Title sets the page long name. Set rescale=False to preserve manually
+    chosen axis limits. Omit show_legend to leave the existing legend alone."""
 
     def run() -> dict[str, Any]:
         req = GraphFormatRequest(

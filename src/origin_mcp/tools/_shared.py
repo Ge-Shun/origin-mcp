@@ -304,7 +304,7 @@ _COMMON_PARAMETER_DESCRIPTIONS = {
     "include_logs": "Whether to include recent background-task log records in the response.",
     "include_output": "Whether to read generated worksheet rows back into the tool response.",
     "include_result": "Whether to include a completed background task's result payload.",
-    "intent": "Optional natural-language chart intent used to guide automatic routing.",
+    "intent": "Intent keyword, e.g. trend, correlation, comparison, distribution or time_series.",
     "limit": "Maximum number of matching or recent records to return.",
     "log_limit": "Maximum number of recent background-task log records to return.",
     "max_recommendations": "Maximum number of ranked chart recommendations to return.",

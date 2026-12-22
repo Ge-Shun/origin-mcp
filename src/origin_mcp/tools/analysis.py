@@ -74,7 +74,8 @@ def origin_recalculate_analysis(
             "correlation."
         ),
         "options": (
-            "Analysis-specific options. Examples: polynomial_fit uses order; smooth uses "
+            "For linear_fit, y_error_col is a column name or zero-based index. "
+            "polynomial_fit uses order; smooth uses "
             "method and points; peak_find uses direction, threshold, and smooth_points; "
             "t-tests use tail and alpha; fft/ifft use window and sampling_interval. "
             "Set recalculate to none/0, auto/1, or manual/2 to create a recalculating "
@@ -95,6 +96,8 @@ def origin_run_analysis(
 ) -> dict[str, Any]:
     """Run a supported Origin analysis and return structured metrics or output rows.
 
+    For linear_fit, pass worksheet="[Book1]Sheet1" and both x_col and y_col
+    by name or zero-based index. Use descriptive_stats with y_col for summary metrics.
     Use ``include_output=True`` with ``output_sheet`` for analyses that create a
     worksheet. The ``analysis`` schema lists canonical names; aliases remain
     accepted for backward compatibility.

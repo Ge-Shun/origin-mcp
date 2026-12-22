@@ -3,8 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from origin_mcp.chart_router import profile_table, recommend_chart
+from origin_mcp.errors import OriginOperationError
 from origin_mcp.origin_client import OriginClient
 
 
@@ -225,3 +227,28 @@ def test_origin_client_recommend_chart_reads_csv(tmp_path: Path) -> None:
     assert result["selected"]["chart"] == "multi_series_line"
     assert result["selected"]["kind"] == "line"
     assert result["profile"]["row_count"] == 2
+
+
+@pytest.mark.parametrize("time", ["time", "Time (s)", "时间（秒）", "elapsed_time_ms"])
+def test_ordered_numeric_time_keeps_all_signals(time):
+    df = pd.DataFrame({time: [0, 1, 2], "velocity": [2, 4, 8], "efficiency": [1, 2, 4]})
+    assert profile_table(df).error_columns == []
+    assert _selected(df)["kind"] == "line"
+    assert _selected(df)["y_cols"] == ["velocity", "efficiency"]
+    scatter = _selected(df, "correlation")
+    assert scatter["kind"] == "scatter"
+    assert scatter["y_cols"] == ["velocity", "efficiency"]
+
+
+def test_single_signal_respects_order_and_explicit_intent():
+    df = pd.DataFrame({"time": [0, 2, 1], "signal": [3, 2, 1]})
+    assert _selected(df)["kind"] == "scatter"
+    assert _selected(df, "line")["kind"] == "line"
+    assert _selected(df.sort_values("time"))["kind"] == "line"
+
+
+@pytest.mark.parametrize("bad", [-1, 2, "unknown"])
+def test_invalid_selection_does_not_silently_choose_another_column(bad):
+    profile = profile_table(pd.DataFrame({"x": [0, 1], "signal": [1, 2]}))
+    with pytest.raises(OriginOperationError, match="zero-based"):
+        recommend_chart(profile, y_cols=["signal", bad])

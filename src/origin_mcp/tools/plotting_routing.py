@@ -96,7 +96,11 @@ def origin_recommend_chart(
     na_values: str | list[str] | None = None,
     max_recommendations: int = 5,
 ) -> dict[str, Any]:
-    """Recommend chart types from table shape, column semantics, and optional intent."""
+    """Rank chart choices for a table file without creating a graph.
+
+    Inspect selected and candidates before calling origin_plot_auto with the
+    same columns and intent. Use origin_plot for an explicit chart kind.
+    """
 
     return _wrap(
         lambda: _ok(
@@ -153,8 +157,8 @@ def origin_plot_auto(
 ) -> dict[str, Any]:
     """Inspect table columns, select a suitable chart route, and create the plot.
 
-    Provide ``intent`` when the desired comparison or relationship is known.
-    Otherwise the router uses column types, cardinality, and selected X/Y/Z or
+    Use origin_plot for a specific kind. This tool imports a file and creates a graph.
+    The router uses column types, cardinality, and selected X/Y/Z or
     error columns. Use ``origin_recommend_chart`` first when no graph should be
     created yet.
     """

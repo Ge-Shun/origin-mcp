@@ -3198,6 +3198,11 @@ def test_plot_table_by_id_applies_requested_visual_defaults_before_export(
     assert command["range_option"] == "selection"
     assert not any("plotxy" in script and "plot:=219" in script for script in scripts)
     assert "histogram_bin_width" in command["visual_defaults"]
+    axes = command["visual_defaults"]["smart"]["axes"]
+    assert axes["y_scale"]["value"] is None
+    assert axes["y_zero_baseline"]["value"] is True
+    assert axes["y_decimal_places"]["value"] == 0
+    assert any("layer.y.inc=int(layer.y.to/5)+1;" in script for script in scripts)
 
 
 def test_plot_table_by_id_applies_explicit_heatmap_colormap(

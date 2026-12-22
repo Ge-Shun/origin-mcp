@@ -190,7 +190,12 @@ class _TablePlotMixin(_OriginClientBase):
         )
 
         actual_graph_name = self._object_name(graph, default=graph_name or "Graph")
-        if kind in {"column", "c"} and len(y_names) > 1:
+        if len(y_names) > 1 and (
+            kind in {"column", "c"}
+            or (
+                style_mode_actual == "origin_default" and kind in {"line", "scatter", "line_symbol"}
+            )
+        ):
             self._group_layer_plots(layer, graph_name=actual_graph_name, layer_index=0)
 
         self.format_graph(
@@ -492,8 +497,9 @@ class _TablePlotMixin(_OriginClientBase):
             selected,
             plot_type_id,
         )
+        # Plot 219 shares a bar palette, but Origin computes its own bin counts.
         smart_defaults = resolve_visual_defaults(
-            chart_type=chart_type,
+            chart_type="histogram" if plot_type_id == 219 else chart_type,
             chart_variant=template,
             series_count=series_count,
             row_count=len(df),
@@ -1259,6 +1265,10 @@ class _TablePlotMixin(_OriginClientBase):
         if zero_baseline:
             if axis_value("y_scale") is None:
                 script_parts.append("layer.y.from=0;")
+        if defaults.get("context", {}).get("raw_chart_type") == "histogram":
+            # Derive whole-count steps from Origin's actual bins. Fixed tick counts
+            # otherwise produce several identical rounded labels on small samples.
+            script_parts.append("layer.y.inc=int(layer.y.to/5)+1;")
         y2_number_format = axis_value("y2_number_format")
         if y2_number_format is not None:
             script_parts.extend(

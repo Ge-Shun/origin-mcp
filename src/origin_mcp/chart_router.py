@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
 import pandas as pd
 from pandas.api import types as pd_types
+
+from .errors import OriginOperationError
 
 
 @dataclass(frozen=True)
@@ -82,6 +85,9 @@ def profile_table(df: pd.DataFrame) -> ChartProfile:
         series = df[raw_name]
         tags = _semantic_tags(name)
         kind = _column_kind(series, name)
+        if kind == "numeric" and "time_axis" in tags:
+            if series.is_monotonic_increasing and series.nunique() > 1:
+                tags.append("ordered_time")
         missing_ratio = float(series.isna().mean()) if row_count else 0.0
         unique_count = int(series.nunique(dropna=True))
         columns.append(
@@ -378,7 +384,7 @@ def _recommendation_candidates(
             )
         )
 
-    if dates and y:
+    if dates and y and (x_col is None or x_col in dates):
         date_x = x if x in dates else dates[0]
         candidates.append(
             ChartRecommendation(
@@ -397,7 +403,26 @@ def _recommendation_candidates(
             )
         )
 
+    ordered_time = any(c.name == x and "ordered_time" in c.tags for c in profile.columns)
+    trend_requested = intent in {"time_series", "line", "trend"}
     if x and y and x in numeric and y in numeric:
+        if len(y_values) == 1 and (ordered_time or trend_requested):
+            candidates.append(
+                ChartRecommendation(
+                    chart_family="line_trend",
+                    chart="time_series" if ordered_time else "line",
+                    kind="line",
+                    template="line",
+                    score=_score(88, intent, {"time_series", "line", "trend"}),
+                    rationale=(
+                        "Ordered numeric time values support a trend line."
+                        if ordered_time
+                        else "Requested a trend across numeric X values."
+                    ),
+                    x_col=x,
+                    y_cols=y_values,
+                )
+            )
         warnings = []
         base_score = 82
         if profile.row_count > 2000:
@@ -414,7 +439,7 @@ def _recommendation_candidates(
                     "Detected paired numeric variables; scatter shows relationship and outliers."
                 ),
                 x_col=x,
-                y_cols=[y],
+                y_cols=y_values,
                 palette_role="hero",
                 warnings=warnings,
             )
@@ -482,7 +507,7 @@ def _recommendation_candidates(
                 chart="multi_series_line",
                 kind="line",
                 template="line",
-                score=_score(76, intent, {"time_series", "line", "trend"}),
+                score=_score(88 if ordered_time else 76, intent, {"time_series", "line", "trend"}),
                 rationale=(
                     "Detected multiple y-series sharing one x column; "
                     "line chart compares trajectories."
@@ -529,17 +554,36 @@ def _column_kind(series: pd.Series, name: str) -> str:
 def _semantic_tags(name: str) -> list[str]:
     value = name.strip().lower().replace("-", "_").replace(" ", "_")
     tags = []
-    if value in {"x", "time", "date", "year", "month"} or value.endswith("_x"):
+    if re.fullmatch(
+        r"(?:time|时间|elapsed_time)(?:_?[（(\[]?(?:ms|s|sec|min|h|秒|分钟|小时)[）)\]]?)?", value
+    ) or value in {"year", "month", "day"}:
+        tags.append("time_axis")
+    if "time_axis" in tags or value in {"x", "date"} or value.endswith("_x"):
         tags.append("x")
     if value in {"y", "value", "signal", "response"} or value.endswith("_y"):
         tags.append("y")
     if value in {"z", "intensity", "height"} or value.endswith("_z"):
         tags.append("z")
-    if any(token in value for token in ("err", "error", "stderr", "std", "sem", "ci")):
+    parts = set(re.split(r"[^a-z0-9]+", value))
+    if parts & {
+        "err",
+        "error",
+        "stderr",
+        "std",
+        "stddev",
+        "sem",
+        "ci",
+        "ci95",
+        "95ci",
+        "xerr",
+        "yerr",
+        "xerror",
+        "yerror",
+    }:
         tags.append("error")
-    if any(token in value for token in ("lower", "lo", "lcl", "ci_low", "ci_lower")):
+    if parts & {"lower", "lo", "low", "lcl"}:
         tags.append("lower")
-    if any(token in value for token in ("upper", "hi", "ucl", "ci_high", "ci_upper")):
+    if parts & {"upper", "hi", "high", "ucl"}:
         tags.append("upper")
     if value in {"group", "category", "class", "condition", "treatment", "sample"}:
         tags.append("group")
@@ -679,8 +723,14 @@ def _resolve_requested_column(columns: list[str], value: str | int | None) -> st
     if value is None:
         return None
     if isinstance(value, int):
-        return columns[value] if 0 <= value < len(columns) else None
-    return value if value in columns else None
+        if 0 <= value < len(columns):
+            return columns[value]
+    elif value in columns:
+        return value
+    raise OriginOperationError(
+        f"Column {value!r} not found. Use a zero-based index or one of {columns}.",
+        error_code="column_not_found",
+    )
 
 
 def _first_existing(*groups: list[str]) -> str | None:

@@ -435,7 +435,12 @@ def origin_write_worksheet(
     start_col: str | int = 0,
     create: bool = False,
 ) -> dict[str, Any]:
-    """Write structured rows into a new or existing Origin worksheet."""
+    """Write a block from row zero at start_col (zero-based index or column name).
+
+    With create=False, target the named or active sheet. With create=True,
+    reuse a matching named sheet or create one. Omit both names and set
+    create=True for a fresh sheet. Existing cells outside the block are kept.
+    Read back the affected range with origin_read_worksheet to verify edits."""
 
     return _wrap(
         lambda: _ok(
