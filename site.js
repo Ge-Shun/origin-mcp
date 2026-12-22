@@ -2,7 +2,7 @@ const examples = {
   fit: {
     title: "指数衰减拟合",
     type: "非线性拟合",
-    prompt: "做指数衰减拟合，把散点和拟合曲线画在一起。",
+    prompt: "对响应数据做指数衰减拟合，在同一张图中显示观测散点和拟合曲线。",
     description: "模拟响应随时间下降，散点分布在指数拟合曲线两侧。",
     legend: [["观测值", "legend-dot"], ["拟合曲线", "legend-line"]],
     xAxis: "时间 (s)",
@@ -18,7 +18,7 @@ const examples = {
   line: {
     title: "两组样本的时间序列",
     type: "XY 折线图",
-    prompt: "画出 A、B 两组的时间曲线，加上图例。",
+    prompt: "用折线图展示样本 A 和 B 的响应随时间的变化，并标注图例。",
     description: "两组模拟样本的响应随时间上升，A 组末端响应高于 B 组。",
     legend: [["样本 A", "legend-line"], ["样本 B", "legend-line legend-alt"]],
     xAxis: "时间 (min)",
@@ -33,7 +33,7 @@ const examples = {
   bar: {
     title: "各条件下的样本响应",
     type: "分组柱形图",
-    prompt: "用分组柱形图比较 A、B 在各条件下的平均响应。",
+    prompt: "用分组柱形图比较样本 A 和 B 在不同实验条件下的平均响应。",
     description: "三个模拟条件下的响应对比。A 组在条件一和条件三较高，B 组在条件二较高。",
     legend: [["样本 A", "legend-box"], ["样本 B", "legend-box legend-alt"]],
     xAxis: "实验条件",
