@@ -312,23 +312,23 @@ def _path_is_writable(path: str) -> bool:
 
 
 def _user_install_flag() -> list[str]:
-    """Return ``['--user']`` when the global site-packages is not writable.
+    """Use the user site when Origin cannot search or write the global site.
 
-    Origin is frequently installed under ``C:\\Program Files`` where the
-    embedded Python's site-packages requires administrator rights. Older pip
-    versions do not always fall back to a user install on their own, so detect
-    an unwritable target and request ``--user`` explicitly. ``--user`` is
-    rejected by pip inside a virtual environment, so skip it there.
+    Virtual environments may reject pip's --user option.
     """
-
     if sys.prefix != sys.base_prefix:
         return []
     try:
         target = sysconfig.get_path("purelib")
     except Exception:
-        return []
-    if not target or _path_is_writable(target):
-        return []
+        target = None
+    # Origin can report a writable relative purelib absent from sys.path (#32).
+    if not target:
+        return ["--user"]
+    purelib = Path(target).absolute()
+    if any(Path(entry).absolute() == purelib for entry in sys.path if isinstance(entry, str)):
+        if _path_is_writable(target):
+            return []
     return ["--user"]
 
 
@@ -349,8 +349,13 @@ def _install_missing_runtime_packages() -> None:
             + f". pip exited with status {status}. "
             "Install them manually in Origin's embedded Python, or check network/proxy access."
         )
-    _ensure_user_site_on_path()
-    importlib.invalidate_caches()
+    still_missing = _missing_runtime_packages()
+    if still_missing:
+        raise RuntimeError(
+            "pip reported success but Origin Python still cannot find: "
+            + ", ".join(still_missing)
+            + ". Check the pip install location against sys.path in Origin's Python console."
+        )
     _emit(
         "installed runtime dependencies into Origin Python",
         fields={"install_phase": "dependencies_ready", "missing_runtime_packages": []},

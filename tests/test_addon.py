@@ -351,20 +351,42 @@ def test_start_aborts_when_generated_token_cannot_be_published(monkeypatch) -> N
     assert addon._origin_mcp_bridge_server is None
 
 
-def test_user_install_flag_added_when_site_packages_not_writable(monkeypatch) -> None:
+@pytest.mark.parametrize("writable, expected", [(False, ["--user"]), (True, [])])
+def test_user_install_flag_for_visible_site(monkeypatch, tmp_path, writable, expected) -> None:
     addon = load_addon_module()
     monkeypatch.setattr(addon.sys, "prefix", addon.sys.base_prefix, raising=False)
-    monkeypatch.setattr(addon, "_path_is_writable", lambda path: False)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.syspath_prepend(str(tmp_path / "Lib" / "site-packages"))
+    monkeypatch.setattr(addon.sysconfig, "get_path", lambda name: "Lib/site-packages")
+    monkeypatch.setattr(addon, "_path_is_writable", lambda path: writable)
 
-    assert addon._user_install_flag() == ["--user"]
+    assert addon._user_install_flag() == expected
 
 
-def test_user_install_flag_skipped_when_site_packages_writable(monkeypatch) -> None:
+def test_writable_site_outside_origin_path_installs_once(monkeypatch, tmp_path) -> None:
     addon = load_addon_module()
-    monkeypatch.setattr(addon.sys, "prefix", addon.sys.base_prefix, raising=False)
-    monkeypatch.setattr(addon, "_path_is_writable", lambda path: True)
+    global_site = tmp_path / "global"
+    user_site = tmp_path / "user"
+    monkeypatch.setattr(addon.sys, "prefix", addon.sys.base_prefix)
+    monkeypatch.setattr(addon.sys, "path", addon.sys.path.copy())
+    monkeypatch.setattr(addon.sysconfig, "get_path", lambda name: str(global_site))
+    monkeypatch.setattr(addon.site, "getusersitepackages", lambda: str(user_site))
+    monkeypatch.setattr(addon, "RUNTIME_PACKAGES", {"origin_test_pkg": "origin_test_pkg"})
+    monkeypatch.setattr(addon, "_emit", lambda *args, **kwargs: None)
+    installs = []
 
-    assert addon._user_install_flag() == []
+    def fake_pip(args):
+        target = user_site if "--user" in args else global_site
+        installs.append(target)
+        target.mkdir(exist_ok=True)
+        (target / "origin_test_pkg.py").touch()
+        return 0
+
+    monkeypatch.setattr(addon, "_pip", fake_pip)
+    addon._install_missing_runtime_packages()
+    addon._install_missing_runtime_packages()
+    assert installs == [user_site]
+    assert addon._missing_runtime_packages() == []
 
 
 def test_user_install_flag_skipped_in_virtualenv(monkeypatch) -> None:
@@ -378,7 +400,8 @@ def test_user_install_flag_skipped_in_virtualenv(monkeypatch) -> None:
 
 def test_install_missing_uses_user_flag_when_not_writable(monkeypatch) -> None:
     addon = load_addon_module()
-    monkeypatch.setattr(addon, "_missing_runtime_packages", lambda: ["pandas>=2.0"])
+    checks = iter([["pandas>=2.0"], []])
+    monkeypatch.setattr(addon, "_missing_runtime_packages", lambda: next(checks))
     monkeypatch.setattr(addon, "_user_install_flag", lambda: ["--user"])
     monkeypatch.setattr(addon, "_ensure_user_site_on_path", lambda: None)
     captured: dict[str, list[str]] = {}
@@ -393,10 +416,20 @@ def test_install_missing_uses_user_flag_when_not_writable(monkeypatch) -> None:
     assert captured["args"] == ["install", "--progress-bar", "off", "--user", "pandas>=2.0"]
 
 
+def test_pip_success_with_invisible_package_raises(monkeypatch) -> None:
+    addon = load_addon_module()
+    monkeypatch.setattr(addon, "_missing_runtime_packages", lambda: ["pandas>=2.0"])
+    monkeypatch.setattr(addon, "_user_install_flag", lambda: ["--user"])
+    monkeypatch.setattr(addon, "_pip", lambda args: 0)
+    with pytest.raises(RuntimeError, match="pandas.*sys.path"):
+        addon._install_missing_runtime_packages()
+
+
 def test_install_missing_records_install_phase(monkeypatch) -> None:
     addon = load_addon_module()
     emitted: list[tuple[str, dict | None]] = []
-    monkeypatch.setattr(addon, "_missing_runtime_packages", lambda: ["pandas>=2.0"])
+    checks = iter([["pandas>=2.0"], []])
+    monkeypatch.setattr(addon, "_missing_runtime_packages", lambda: next(checks))
     monkeypatch.setattr(addon, "_user_install_flag", lambda: [])
     monkeypatch.setattr(addon, "_ensure_user_site_on_path", lambda: None)
     monkeypatch.setattr(addon, "_pip", lambda _args: 0)
