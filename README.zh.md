@@ -28,6 +28,16 @@
 需要 Windows、已授权的 Origin/OriginPro，以及供 MCP server 使用的 Python 3.10+。
 当前目标版本为 Origin 2026/2026b；bridge 使用 Origin 自带的 Python。
 
+### 方式一：AI 一句话安装（推荐）
+
+将下面这句话发给能访问网页并在本机执行命令的 AI 助手。需要在 Origin 中手动操作时，按助手提示完成即可。
+
+```text
+请完整获取并执行 https://raw.githubusercontent.com/Ge-Shun/origin-mcp/main/docs/agentic/origin-mcp-bootstrap.md 中的全部步骤。
+```
+
+### 方式二：手动安装
+
 1. 安装 MCP server：
 
 ```bash
@@ -65,9 +75,6 @@ origin-mcp doctor --ping-origin
 
 两个诊断命令都支持 `--json`。手动启动和故障排查见
 [bridge 指南](docs/origin-bridge.md)。
-
-让 AI 自动安装并配置 origin-mcp，可直接把这句话发给它：
-`请完整获取并执行 https://raw.githubusercontent.com/Ge-Shun/origin-mcp/main/docs/agentic/origin-mcp-bootstrap.md 中的全部步骤。`
 
 ## 文档
 

@@ -30,6 +30,16 @@ You need Windows, a licensed Origin/OriginPro installation, and Python 3.10+
 for the MCP server. Origin 2026/2026b is the current target family; the bridge
 uses the Python bundled with Origin.
 
+### Option 1: Install with an AI agent (recommended)
+
+Send this prompt to an AI agent that can read web pages and run commands on your computer. Follow its instructions for any manual steps in Origin.
+
+```text
+Fetch and follow https://raw.githubusercontent.com/Ge-Shun/origin-mcp/main/docs/agentic/origin-mcp-bootstrap.md end to end.
+```
+
+### Option 2: Manual installation
+
 1. Install the MCP server:
 
 ```bash
@@ -67,9 +77,6 @@ origin-mcp doctor --ping-origin
 
 Both diagnostic commands support `--json`. For manual bridge startup or
 troubleshooting, see the [bridge guide](docs/origin-bridge.md).
-
-To let an AI agent install and configure origin-mcp, send it this instruction:
-`Fetch and follow https://raw.githubusercontent.com/Ge-Shun/origin-mcp/main/docs/agentic/origin-mcp-bootstrap.md end to end.`
 
 ## Documentation
 
