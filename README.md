@@ -102,6 +102,8 @@ Restart Origin and the MCP client, click **Origin MCP Bridge Start**, and run
 
 ## Documentation
 
+Use the [journal export workflow](docs/tools.md#journal-png-export) to prepare 89 mm or 183 mm PNGs with scaled text, lines and markers.
+
 - [MCP client configuration](docs/mcp-config.md)
 - [Origin Start/Stop Apps](docs/origin-ui-buttons.md)
 - [Bridge setup and troubleshooting](docs/origin-bridge.md)

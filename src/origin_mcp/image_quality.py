@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 
 @dataclass
 class ImageQualityStats:
@@ -245,15 +247,21 @@ def png_quality(path: Path) -> dict[str, Any] | None:
 def png_unfilter(row: bytearray, previous: bytearray, bpp: int, filter_type: int) -> None:
     if filter_type == 0:
         return
+    # Sub and Up use byte arithmetic modulo 256. Work directly on the
+    # scanline buffer to avoid a Python loop over every high-DPI pixel.
+    if filter_type == 1:
+        pixels = np.frombuffer(row, dtype=np.uint8).reshape(-1, bpp)
+        np.cumsum(pixels, axis=0, dtype=np.uint8, out=pixels)
+        return
+    if filter_type == 2:
+        if previous:
+            np.frombuffer(row, dtype=np.uint8)[:] += np.frombuffer(previous, dtype=np.uint8)
+        return
     for index, value in enumerate(row):
         left = row[index - bpp] if index >= bpp else 0
         up = previous[index] if previous else 0
         up_left = previous[index - bpp] if previous and index >= bpp else 0
-        if filter_type == 1:
-            row[index] = (value + left) & 0xFF
-        elif filter_type == 2:
-            row[index] = (value + up) & 0xFF
-        elif filter_type == 3:
+        if filter_type == 3:
             row[index] = (value + ((left + up) // 2)) & 0xFF
         elif filter_type == 4:
             row[index] = (value + png_paeth(left, up, up_left)) & 0xFF

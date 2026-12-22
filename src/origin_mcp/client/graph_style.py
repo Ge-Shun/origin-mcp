@@ -77,11 +77,30 @@ class _GraphStyleMixin(_OriginClientBase):
             )
         graph = self._find_or_active_graph(graph_name)
         graph_name_actual = self._object_name(graph, default=graph_name or "")
-        palette_name_actual = self._normalize_palette_name(palette_name)
+        palette_name_actual = self._normalize_palette_name(
+            palette_name,
+            default="lcpmgh_auto" if profile.target_width_mm and not palette_role else "nature",
+        )
         if page_width is not None:
             self._set_origin_property(graph, "width", page_width)
         if page_height is not None:
             self._set_origin_property(graph, "height", page_height)
+
+        print_scale = None
+        if profile.target_width_mm:
+            self._activate_graph(graph, graph_name_actual)
+            page_mm = self._safe_eval("page.width/page.resx*25.4")
+            if not page_mm or not math.isfinite(page_mm) or page_mm <= 0:
+                raise OriginOperationError("Cannot determine Origin graph page width for printing.")
+            print_scale = profile.target_width_mm / page_mm
+            if not explicit_style["axis_title_size"]:
+                axis_title_size = max(1, round(9 / print_scale))
+            if not explicit_style["tick_label_size"]:
+                tick_label_size = max(1, round(8 / print_scale))
+            if not explicit_style["legend_font_size"]:
+                legend_font_size = max(1, round(8 / print_scale))
+            if not explicit_style["tick_length"]:
+                tick_length = max(1, round(2 / print_scale))
 
         indexes = self._selected_layer_indexes(graph, layer_index)
         total_plots = sum(
@@ -96,6 +115,15 @@ class _GraphStyleMixin(_OriginClientBase):
         chart_style = self._nature_chart_style(chart_type, line_width, symbol_size)
         actual_line_width = chart_style["line_width"]
         actual_symbol_size = chart_style["symbol_size"]
+        if print_scale:
+            if explicit_style["line_width"]:
+                actual_line_width = line_width
+            elif actual_line_width is not None:
+                actual_line_width = round((actual_line_width / 3) / print_scale, 2)
+            if explicit_style["symbol_size"]:
+                actual_symbol_size = symbol_size
+            elif actual_symbol_size is not None:
+                actual_symbol_size = round(4 / print_scale, 2)
         series_distinction = (
             self._nature_series_distinction(chart_type, total_plots)
             if differentiate_series
@@ -121,6 +149,8 @@ class _GraphStyleMixin(_OriginClientBase):
                     self._set_nature_plot_line_width(plot, actual_line_width)
                 if actual_symbol_size is not None:
                     self._set_nature_plot_symbol_size(plot, actual_symbol_size)
+                if print_scale and callable(getattr(plot, "set_cmd", None)):
+                    self._set_plot_command(plot, f"-qs {tick_label_size}")
                 role = roles[global_plot_index]
                 color = (
                     semantic_palette[role] if role else palette[global_plot_index % len(palette)]
@@ -227,6 +257,12 @@ class _GraphStyleMixin(_OriginClientBase):
             "script": script,
             **result,
         }
+        if print_scale:
+            response["estimated_print_pt"] = {
+                name: round(value * print_scale, 2)
+                for name, value in response["resolved_style"].items()
+                if value is not None
+            }
         if auto_palette is not None:
             response["auto_palette"] = auto_palette
         if run_diagnostics:

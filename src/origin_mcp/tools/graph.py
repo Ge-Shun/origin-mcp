@@ -161,14 +161,23 @@ def origin_get_layer_info(
     )
 
 
-@_mcp_tool()
+@_mcp_tool(
+    parameter_descriptions={
+        "output_profile": "Full-page PNG width: single (89 mm) or double (183 mm). Leave width=0.",
+        "dpi": "Journal PNG resolution: 300, 600 (default) or 1200 dots per inch.",
+    },
+)
 def origin_export_graph(
     path: str,
     graph_name: str | None = None,
     overwrite: bool = True,
     width: int = 0,
+    output_profile: str | None = None,
+    dpi: int | None = None,
 ) -> dict[str, Any]:
-    """Export the active or named Origin graph to an image/PDF file."""
+    """Export a graph. For a full-page PNG use output_profile="single" (89 mm)
+    or "double" (183 mm) with dpi=300, 600 (default) or 1200 and width=0.
+    Apply the matching Nature profile first for print typography."""
 
     def run() -> dict[str, Any]:
         exported = client.export_graph(
@@ -176,6 +185,11 @@ def origin_export_graph(
             graph_name=graph_name,
             overwrite=overwrite,
             width=width,
+            **(
+                {"output_profile": output_profile, "dpi": dpi}
+                if output_profile is not None or dpi is not None
+                else {}
+            ),
         )
         return _ok(
             "Exported Origin graph.",
@@ -609,7 +623,9 @@ def origin_apply_nature_style(
     differentiate_series: bool = True,
     run_diagnostics: bool = True,
 ) -> dict[str, Any]:
-    """Apply a compact Nature-style scientific figure preset."""
+    """Style a graph for screen or print. Use output_profile="single" or "double"
+    to scale fonts and marks for the matching journal PNG export. Explicit sizes
+    are in Origin page units. Inspect estimated_print_pt for scaled values."""
 
     return _wrap(
         lambda: _ok(

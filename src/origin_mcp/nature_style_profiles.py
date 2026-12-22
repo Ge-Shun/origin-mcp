@@ -51,10 +51,7 @@ NATURE_STYLE_PROFILES: dict[str, NatureStyleProfile] = {
         line_width=3.0,
         symbol_size=10.0,
         tick_length=3,
-        best_for=(
-            "Compact publication figures near an 89 mm single-column width with "
-            "large-format typography."
-        ),
+        best_for="Print at 89 mm with 9 pt axis titles and 8 pt ticks and legends.",
     ),
     "journal_double_column": NatureStyleProfile(
         name="journal_double_column",
@@ -67,10 +64,7 @@ NATURE_STYLE_PROFILES: dict[str, NatureStyleProfile] = {
         line_width=3.0,
         symbol_size=10.0,
         tick_length=3,
-        best_for=(
-            "Wide publication figures near a 183 mm double-column width with "
-            "large-format typography."
-        ),
+        best_for="Print at 183 mm with 9 pt axis titles and 8 pt ticks and legends.",
     ),
     "presentation": NatureStyleProfile(
         name="presentation",

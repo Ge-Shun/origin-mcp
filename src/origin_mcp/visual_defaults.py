@@ -256,10 +256,11 @@ def resolve_visual_defaults(
         # Columns are centered at the X value. Leave space for both outer half-bars.
         is_column = context.raw_chart_type in {"column", "c"}
         half_width = x_span / (2 * max(context.x_unique_count - 1, 1)) if is_column else 0
-        # Scatter symbols and their labels need clearance at the left axis.
+        # Keep the first scatter or line marker clear of the left axis.
         anchor_x_zero = (
             not is_column
             and context.chart_type != "scatter"
+            and context.raw_chart_type not in {"line_symbol", "linesymbol", "line_scatter"}
             and 0 <= x_min <= max(x_span * 0.05, 1e-12)
         )
         x_scale = nice_numeric_scale(

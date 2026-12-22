@@ -132,12 +132,12 @@ _PALETTE_ALIASES = {
 _AUTO_PALETTE_NAMES = {"lcpmgh_auto"}
 
 
-def normalize_palette_name(palette_name: str | None = None) -> str:
+def normalize_palette_name(palette_name: str | None = None, *, default: str = "nature") -> str:
     value = (
         palette_name
         or os.environ.get("ORIGIN_MCP_NATURE_PALETTE")
         or os.environ.get("ORIGIN_MCP_PALETTE")
-        or "nature"
+        or default
     )
     normalized = str(value).strip().lower().replace(" ", "_").replace("-", "_")
     normalized = _PALETTE_ALIASES.get(normalized, normalized)

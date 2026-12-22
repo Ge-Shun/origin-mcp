@@ -129,6 +129,7 @@ STANDARD_TOOL_NAMES = frozenset(
         "origin_delete_template",
         "origin_rename_template",
         "origin_update_template_metadata",
+        "origin_apply_nature_style",
         "origin_palette_catalog",
         "origin_plot_style_capabilities",
         "origin_plot_style_setter_coverage",
@@ -230,6 +231,7 @@ PLOT_TOOL_NAMES = COMPACT_TOOL_NAMES | frozenset(
     or name
     in {
         "origin_add_inset",
+        "origin_apply_nature_style",
         "origin_add_plot_to_graph",
         "origin_merge_graphs",
         "origin_create_graph_layout",

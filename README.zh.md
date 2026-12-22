@@ -97,6 +97,8 @@ python -m origin_mcp upgrade
 
 ## 文档
 
+按[期刊绘图与导出流程](docs/tools.md#journal-png-export)生成 89 mm 单栏或 183 mm 双栏 PNG，按栏宽调整字号、线宽和标记大小。
+
 - [MCP 客户端配置](docs/mcp-config.md)
 - [Origin Start/Stop App](docs/origin-ui-buttons.md)
 - [Bridge 安装与故障排查](docs/origin-bridge.md)

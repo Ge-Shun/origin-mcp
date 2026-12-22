@@ -2231,6 +2231,7 @@ def test_apply_nature_style_uses_journal_profile_and_explicit_overrides(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     client = OriginClient()
+    monkeypatch.setattr(client, "_safe_eval", lambda _: 222.5)
     plot = FakePlot()
     graph = FakeGraph(FakeLayer([plot]))
     scripts = []
@@ -2255,17 +2256,22 @@ def test_apply_nature_style_uses_journal_profile_and_explicit_overrides(
         "axis_title_size": 10,
         "tick_label_size": 20,
         "legend_font_size": 20,
-        "line_width": 3.0,
+        "line_width": 2.5,
         "symbol_size": 10.0,
-        "tick_length": 3,
+        "tick_length": 5,
     }
     assert result["style_sources"]["axis_title_size"] == "user"
     assert result["style_sources"]["tick_label_size"] == "output_profile"
-    assert plot.line_width == 3.0
+    assert plot.line_width == 2.5
     assert plot.symbol_size == 10.0
     assert "layer.x.label.pt=10;" in scripts[-1]
     assert "layer.x.ticklabel.pt=20;" in scripts[-1]
     assert "legend.fsize=20;" in scripts[-1]
+
+    assert result["estimated_print_pt"]["axis_title_size"] == 4
+    assert result["estimated_print_pt"]["tick_label_size"] == 8
+    assert result["estimated_print_pt"]["line_width"] == 1
+    assert result["palette_name"].startswith("lcpmgh_")
 
 
 def test_apply_nature_style_respects_resolved_density_transparency(
@@ -2456,6 +2462,7 @@ def test_apply_nature_style_uses_direct_symbol_properties_for_origin_plots(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     client = OriginClient()
+    monkeypatch.setattr(client, "_safe_eval", lambda _: 222.5)
 
     class PlotWithTypedSetters(FakePlot):
         def __init__(self) -> None:
@@ -3798,6 +3805,21 @@ def test_add_reference_line_selects_layer(monkeypatch: pytest.MonkeyPatch) -> No
     assert "draw -n ref_y_2_5 -l y 2.5;" in scripts[-1]
 
 
+@pytest.mark.parametrize("channels", [1, 2, 3, 4])
+@pytest.mark.parametrize("filter_type", [1, 2])
+def test_png_unfilter_wraps_each_channel_independently(channels, filter_type):
+    from origin_mcp.image_quality import png_unfilter
+
+    row = bytearray([250, 4, 71, 189, 123, 252, 31, 98, 12, 211, 19, 8])
+    previous = bytearray(reversed(row))
+    expected = row.copy()
+    for i, value in enumerate(row):
+        left = expected[i - channels] if i >= channels else 0
+        expected[i] = (value + (left if filter_type == 1 else previous[i])) % 256
+    png_unfilter(row, previous, channels, filter_type)
+    assert row == expected
+
+
 def test_inspect_export_reads_png_dimensions(tmp_path: Path) -> None:
     path = tmp_path / "preview.png"
     png = (
@@ -3860,6 +3882,53 @@ def _write_png(path: Path, width: int, height: int, pixels: list[tuple[int, int,
 def _png_chunk(chunk_type: bytes, payload: bytes) -> bytes:
     checksum = zlib.crc32(chunk_type + payload) & 0xFFFFFFFF
     return struct.pack(">I", len(payload)) + chunk_type + payload + struct.pack(">I", checksum)
+
+
+@pytest.mark.parametrize("profile,dpi,width", [("single", 600, 2102), ("double", 300, 2161)])
+def test_journal_export_checks_density_before_replacing_file(
+    tmp_path, monkeypatch, profile, dpi, width
+):
+    client = OriginClient()
+    graph = FakeGraph()
+    monkeypatch.setattr(client, "_activate_graph", lambda *_: None)
+    path = tmp_path / "journal.png"
+    path.write_bytes(b"original")
+    density = 72
+
+    def render(script):
+        assert "tr.Margin:=2" in script and f"tr1.Width:={width}" in script
+        assert f"tr2.PNG.dotsperinch:={dpi}" in script
+        stage = tmp_path / (script.split('filename:="')[1].split('"')[0] + ".png")
+        _write_png(stage, width, 1, [(0, 0, 0)] * width)
+        png = stage.read_bytes()
+        ppm = round(density / 0.0254)
+        chunk = _png_chunk(b"pHYs", struct.pack(">IIB", ppm, ppm, 1))
+        stage.write_bytes(png[:33] + chunk + png[33:])
+        return {"result": True}
+
+    monkeypatch.setattr(client, "run_labtalk", render)
+    with pytest.raises(OriginOperationError, match="Expected"):
+        client.export_graph(path, graph=graph, output_profile=profile, dpi=dpi)
+    assert path.read_bytes() == b"original"
+    assert list(tmp_path.iterdir()) == [path]
+    density = dpi
+    result = client.export_graph(path, graph=graph, output_profile=profile, dpi=dpi)
+    assert result["width_px"] == width and result["dpi"] == dpi
+    assert result["width_mm"] == pytest.approx(89 if profile == "single" else 183, abs=0.05)
+
+
+@pytest.mark.parametrize(
+    "opts",
+    [
+        {"dpi": 300},
+        {"output_profile": "screen"},
+        {"output_profile": "single", "width": 800},
+        {"output_profile": "double", "dpi": 200},
+    ],
+)
+def test_invalid_journal_options_fail_before_opening_graph(tmp_path, opts):
+    with pytest.raises(OriginOperationError, match="Journal"):
+        OriginClient().export_graph(tmp_path / "figure.png", **opts)
 
 
 def test_filter_rows_keeps_matching_rows_in_place(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import base64
+import os
+import struct
 import tempfile
 import uuid
 from pathlib import Path
@@ -14,6 +16,7 @@ from ..image_quality import (
     image_dimensions,
     image_quality,
 )
+from ..nature_style_profiles import resolve_nature_style_profile
 from .base import _OriginClientBase
 
 # Most-recent preview files kept in the shared temp preview directory.
@@ -57,11 +60,27 @@ class _ExportMixin(_OriginClientBase):
         graph: Any | None = None,
         overwrite: bool = True,
         width: int = 0,
+        output_profile: str | None = None,
+        dpi: int | None = None,
     ) -> dict[str, Any]:
         path = self._normalize_user_path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists() and not overwrite:
             raise OriginOperationError(f"Export path already exists: {path}")
+
+        if output_profile is not None or dpi is not None:
+            profile = resolve_nature_style_profile(output_profile)
+            if not profile.target_width_mm or path.suffix.lower() != ".png" or width:
+                raise OriginOperationError(
+                    "Journal export requires a single or double column profile, PNG and width=0."
+                )
+            if dpi is not None and dpi not in (300, 600, 1200):
+                raise OriginOperationError("Journal PNG dpi must be 300, 600 or 1200.")
+            target = graph if graph is not None else self._find_or_active_graph(graph_name)
+            self._activate_graph(target, self._object_name(target, default=graph_name or ""))
+            return self._export_journal_png(
+                path, profile.name, profile.target_width_mm, dpi or 600, overwrite
+            )
 
         target = graph
         target_lookup_error: Exception | None = None
@@ -115,6 +134,64 @@ class _ExportMixin(_OriginClientBase):
                 f"{type(target_lookup_error).__name__}: {target_lookup_error}"
             )
         return result
+
+    def _export_journal_png(
+        self, path: Path, profile: str, width_mm: float, dpi: int, overwrite: bool
+    ) -> dict[str, Any]:
+        """Keep the page margins used to calculate print sizes and verify the native PNG."""
+        pixels = round(width_mm * dpi / 25.4)
+        stage = path.with_name(f"omcp{uuid.uuid4().hex}.png")
+        script = (
+            f'expgraph -sw type:=png filename:="{stage.stem}" overwrite:=replace '
+            f"tr.Margin:=2 tr1.Unit:=2 tr1.Width:={pixels} tr2.PNG.dotsperinch:={dpi} "
+            f'path:="{self._escape_labtalk(stage.parent.as_posix())}";'
+        )
+        try:
+            if self.run_labtalk(script).get("result") is False:
+                raise OriginOperationError("Origin failed to export the journal PNG.")
+            self._verify_graph_export(stage)
+            dims = image_dimensions(stage)
+            density = self._png_density(stage)
+            if not dims or dims["width"] != pixels or density != dpi:
+                raise OriginOperationError(
+                    f"Expected {pixels} px at {dpi} dpi, got {dims} at {density} dpi.",
+                    error_code="graph_export_failed",
+                )
+            if overwrite:
+                stage.replace(path)
+            elif os.name == "nt":
+                stage.rename(path)  # Windows refuses to replace an existing destination.
+            else:
+                path.hardlink_to(stage)
+        finally:
+            stage.unlink(missing_ok=True)
+        return {
+            "path": str(path),
+            "method": "labtalk.expGraph",
+            "output_profile": profile,
+            "dpi": density,
+            "width_px": pixels,
+            "width_mm": round(pixels * 25.4 / dpi, 3),
+            "height_mm": round(dims["height"] * 25.4 / dpi, 3),
+        }
+
+    @staticmethod
+    def _png_density(path: Path) -> int | None:
+        with path.open("rb") as stream:
+            stream.seek(8)
+            while len(header := stream.read(8)) == 8:
+                length, kind = struct.unpack(">I4s", header)
+                if kind in (b"IDAT", b"IEND"):
+                    break
+                if kind == b"pHYs" and length == 9:
+                    data = stream.read(9)
+                    if len(data) == 9:
+                        x, y, unit = struct.unpack(">IIB", data)
+                        if unit == 1 and x == y:
+                            return round(x * 0.0254)
+                    break
+                stream.seek(length + 4, 1)
+        return None
 
     @staticmethod
     def _verify_graph_export(path: Path) -> None:

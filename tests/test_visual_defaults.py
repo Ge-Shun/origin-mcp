@@ -657,3 +657,14 @@ def test_endpoint_clearance_compares_relative_positions_on_dual_axes():
             y_series=[[0, 10, 5], right],
         )
         assert decision_value(defaults, "annotations", "data_labels", "show") is visible
+
+
+def test_line_symbols_keep_first_marker_clear_of_vertical_axis():
+    defaults = resolve_visual_defaults(
+        chart_type="line_symbol",
+        row_count=3,
+        series_count=1,
+        x_values=[0, 1, 2],
+        y_series=[[1, 3, 5]],
+    )
+    assert decision_value(defaults, "axes", "x_scale")["from"] < 0

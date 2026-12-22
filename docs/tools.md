@@ -246,11 +246,10 @@ to browse the local 2-16 color snapshot without returning every HEX value. Set
 `ORIGIN_MCP_NATURE_PALETTE` or `ORIGIN_MCP_PALETTE` to change the process-wide
 default.
 
-Nature-style typography uses 20 pt as the minimum visual size across every
-output profile: legends, axis titles, tick labels, and general graph/image
-annotations are all at least 20 pt. FigureSpec annotations use the same 20 pt default unless
-`style.annotation_font_size` or an individual annotation `style.font_size`
-overrides it.
+The `screen` preset uses 20 pt titles, ticks and legends, 3 pt lines and
+10 pt markers. The `presentation` preset uses 24 pt titles and 3.5 pt lines.
+FigureSpec annotations default to 20 pt. Use `style.annotation_font_size`
+or an individual annotation's `style.font_size` to override it.
 
 Nature styling resolves mark transparency before applying the preset. Dense
 scatter and line-symbol plots retain their data-driven transparency, while
@@ -258,15 +257,40 @@ other Nature plots default to opaque marks. An explicit `transparency` passed
 to `origin_apply_nature_style` takes precedence, and graph diagnostics compare
 against the resolved value instead of assuming that every plot must be opaque.
 
-`origin_apply_nature_style(output_profile=...)` also provides output-aware
-geometry presets. `screen` preserves the existing 20/18 pt interactive style;
-`journal_single_column` targets compact figures near 89 mm wide and
-`journal_double_column` targets figures near 183 mm wide, while retaining the
-project-wide 20 pt minimum and a 3 pt line width. `presentation` uses 24 pt axis
-titles, 20 pt supporting text, and 3.5 pt lines for projected slides. Explicit
-font sizes, line width, symbol size, and tick length override the selected profile.
-Nature-style line and scatter markers use a 10 pt default, and automatically
-generated numeric value labels use the same 20 pt minimum as other annotations.
+### Journal PNG export
+
+Use the `plot`, `standard` or `full` tool profile to style a graph, then export
+it at the same column width. For example, to prepare a line and symbol graph
+for a single column, call `origin_apply_nature_style` with
+
+```json
+{"graph_name":"Graph1","chart_type":"line_symbol","output_profile":"single"}
+```
+
+Then call `origin_export_graph` with
+
+```json
+{"graph_name":"Graph1","path":"C:/Figures/Fig1.png","output_profile":"single","dpi":600}
+```
+
+| Profile | Width | 300 dpi | 600 dpi | 1200 dpi |
+| --- | ---: | ---: | ---: | ---: |
+| `single` or `journal_single_column` | 89 mm | 1051 px | 2102 px | 4205 px |
+| `double` or `journal_double_column` | 183 mm | 2161 px | 4323 px | 8646 px |
+
+The style tool uses the Origin page width to target 9 pt axis titles, 8 pt
+ticks and legends, 1 pt lines and 4 pt markers on a line graph. It returns
+`estimated_print_pt` for the target width. Explicit sizes use Origin page
+units. The preset ranks palettes by contrast and simulated color vision
+unless you specify a palette or semantic roles. Line and symbol variations
+help distinguish series in grayscale.
+
+Export preserves the full page and verifies the PNG width and resolution
+before replacing the destination. The default is 600 dpi. Leave `width`
+at zero for these presets. For a graph you have already styled, you can
+also export directly from the `compact` profile. Insert the PNG at its
+reported `width_mm` to retain the intended type size.
+
 Nature-style diagnostics verify the resolved symbol size and transparency
 against the values Origin reports after applying the style, so a silently
 ignored Origin property assignment is surfaced as a warning.
