@@ -261,6 +261,7 @@ def _write_package_ini(path: Path, app_name: str, description: str) -> None:
         "Copyrightyear": "2026",
     }
     config["Log"] = {
+        "v0.1.6": "Protect named graphs and add automatic palettes and journal PNG export.",
         "v0.1.5": "Fix dependency discovery in embedded Python and report version drift.",
         "v0.1.4": "Add smart plotting and harden bridge lifecycle recovery.",
         "v0.1.3": "Improve MCP tool schemas and expand Origin workflow coverage.",
