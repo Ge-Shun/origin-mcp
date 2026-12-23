@@ -2,6 +2,8 @@
 
 ![origin-mcp cover](docs/assets/github-readme-cover.png)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-ge-shun-origin-mcp-27bf603b/badge.svg)](https://www.tensorblock.co/mcp/servers/github-ge-shun-origin-mcp-27bf603b)
+
 [![PyPI version](https://img.shields.io/pypi/v/origin-mcp)](https://pypi.org/project/origin-mcp/)
 [![Downloads](https://static.pepy.tech/badge/origin-mcp)](https://pepy.tech/projects/origin-mcp)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue)](https://pypi.org/project/origin-mcp/)
